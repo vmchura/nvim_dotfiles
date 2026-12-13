@@ -236,3 +236,33 @@ nvim-treesitter, main branch.
 * todo-comments.nvim highlights TODO, FIXME, and the like, with defaults.
 * nvim-highlight-colors paints hex, rgb, hsl, ANSI, and CSS variable colors as backgrounds. Tailwind is off.
   * Neovim's LSP document colors are turned off, so colors aren't painted twice.
+
+# 5. Code smarts
+
+## 5.1 Language servers
+
+Mason + mason-tool-installer install on start (`run_on_start = true`), and never auto-update (`auto_update = false`):
+
+* Mason tools: lua-language-server, css-lsp, basedpyright, ruff, sqls.
+* Formatters: ruff, prettier, prettierd, stylua, shfmt.
+* Outside Mason:
+  * rust-analyzer: `rustup component add rust-analyzer` (Arch, both local and WSL).
+  * metals: `cs install metals` (coursier + JDK 21, already installed).
+  * R: lives in the `rstudio` Docker container (rocker/verse). The image installs the `languageserver` package, and the LSP runs through a docker wrapper, like the old R.nvim scripts.
+    * The container must be running, only projects under the shared workspace are covered, and host/container paths must line up (the image's `HOST_WORKSPACE` symlink).
+
+nvim-lspconfig supplies defaults.
+
+* Servers are turned on with `vim.lsp.enable`: lua_ls, cssls, basedpyright, ruff, sqls, r_language_server, rust_analyzer, metals.
+* Python: basedpyright for type checking, ruff for lint, imports, and formatting.
+* Every server that supports `workspace.fileOperations` gets file-rename support: the client advertises `didRename` / `willRename`, so metals, rust-analyzer, and basedpyright update imports on rename; oil applies the edits.
+* `sqls` reads a `config.yml` with one connection per database: MariaDB uses the `mysql` driver, PostgreSQL uses `postgresql`; schema-aware completion only when a connection is configured.
+  * Each project is rooted at its own `config.yml`.
+* Prerequisites this step relies on: docker (rstudio container running), rustup, coursier + JDK, Go, Node/npm.
+
+## 5.2 Diagnostics look
+## 5.3 Per-server settings
+## 5.4 Completion
+## 5.5 Pairs
+## 5.6 Formatting
+## 5.7 SQL (MariaDB and Postgresql), Python and R live execution

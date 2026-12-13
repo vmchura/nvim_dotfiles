@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Run R inside the RStudio Server container that shares the host workspace.
+#
+# Neovim uses this as the command for the R language server
+# (vim.lsp.config "r_language_server"), and later steps can reuse it for
+# execution. The container must be running (`docker compose up -d` in the
+# RStudio project). Override the container name with RSTUDIO_CONTAINER.
+set -euo pipefail
+
+CONTAINER="${RSTUDIO_CONTAINER:-rstudio}"
+
+if ! command -v docker >/dev/null 2>&1; then
+	echo "r-docker: docker is not on PATH" >&2
+	exit 1
+fi
+
+if [ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null || true)" != "true" ]; then
+	echo "r-docker: container '$CONTAINER' is not running (docker compose up -d)" >&2
+	exit 1
+fi
+
+exec docker exec -i "$CONTAINER" R "$@"
