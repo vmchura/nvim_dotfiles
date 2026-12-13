@@ -9,6 +9,8 @@ vim.o.softtabstop = 2
 vim.o.expandtab = true
 vim.o.smartindent = true
 
+vim.g.filetype_recommended_style = 0
+
 vim.opt.iskeyword:append("-")
 
 vim.o.number = true
