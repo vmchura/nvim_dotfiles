@@ -13,6 +13,7 @@ vim.pack.add({
 	"https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim",
 	"https://github.com/neovim/nvim-lspconfig",
 	{ src = "https://github.com/Saghen/blink.cmp", version = vim.version.range("^1") },
+	"https://github.com/nvim-mini/mini.pairs",
 })
 
 require("vmchq.plugins.colorscheme")
@@ -21,6 +22,7 @@ require("vmchq.plugins.treesitter")
 require("vmchq.plugins.highlights")
 require("vmchq.plugins.lsp")
 require("vmchq.plugins.completion")
+require("vmchq.plugins.pairs")
 require("vmchq.plugins.oil")
 require("vmchq.plugins.ui")
 

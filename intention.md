@@ -292,5 +292,8 @@ blink.cmp, version ^1, enter preset: Enter accepts.
 * In the command line, the menu opens by itself for : commands only, with nothing preselected.
 
 ## 5.5 Pairs
+
+mini.pairs with defaults, in insert and command mode.
+
 ## 5.6 Formatting
 ## 5.7 SQL (MariaDB and Postgresql), Python and R live execution
