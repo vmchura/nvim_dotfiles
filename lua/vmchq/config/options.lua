@@ -54,3 +54,32 @@ vim.o.splitright = true
 vim.o.foldmethod = "expr"
 vim.wo.foldexpr = vim.treesitter.foldexpr
 vim.o.foldlevel = 99
+
+vim.o.messagesopt = "hit-enter,history:500,timeout:5000,pager:<CR>"
+
+require("vim._core.ui2").enable({
+	msg = {
+		targets = {
+			default = "msg",
+			empty = "cmd",
+			confirm = "cmd",
+			completion = "cmd",
+			search_cmd = "cmd",
+			search_count = "cmd",
+			typed_cmd = "cmd",
+			wildlist = "cmd",
+			emsg = "pager",
+			echoerr = "pager",
+			lua_error = "pager",
+			rpc_error = "pager",
+			list_cmd = "pager",
+			verbose = "pager",
+			shell_cmd = "pager",
+			shell_err = "pager",
+			shell_out = "pager",
+			progress = "pager",
+		},
+		msg = { height = 0.3 },
+		pager = { height = 0.5 },
+	},
+})
