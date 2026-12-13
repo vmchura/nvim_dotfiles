@@ -16,6 +16,7 @@ vim.pack.add({
 	"https://github.com/nvim-mini/mini.pairs",
 	"https://github.com/stevearc/conform.nvim",
 	{ src = "https://github.com/jake-stewart/multicursor.nvim", version = "1.0" },
+	{ src = "https://github.com/craftzdog/mini.diff", version = "feat/grouping" },
 })
 
 require("vmchq.plugins.colorscheme")
@@ -27,6 +28,7 @@ require("vmchq.plugins.completion")
 require("vmchq.plugins.pairs")
 require("vmchq.plugins.formatting")
 require("vmchq.plugins.multicursor")
+require("vmchq.plugins.git")
 require("vmchq.plugins.oil")
 require("vmchq.plugins.ui")
 

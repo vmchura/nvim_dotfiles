@@ -141,3 +141,27 @@ mc.addKeymapLayer(function(layerSet)
 		end
 	end)
 end)
+
+-- Diff overlay (mini.diff)
+map("n", "<leader>gd", function()
+	local mini_diff = require("mini.diff")
+	if mini_diff.get_buf_data(0) ~= nil then
+		mini_diff.toggle_overlay()
+	end
+end, { desc = "Toggle diff overlay" })
+
+vim.api.nvim_create_autocmd("User", {
+	pattern = "MiniDiffUpdated",
+	callback = function(ev)
+		if vim.b[ev.buf].diff_keymaps then
+			return
+		end
+		vim.b[ev.buf].diff_keymaps = true
+		map("n", "]]", function()
+			require("mini.diff").goto_hunk("next")
+		end, { buffer = ev.buf, desc = "Next hunk" })
+		map("n", "[[", function()
+			require("mini.diff").goto_hunk("prev")
+		end, { buffer = ev.buf, desc = "Previous hunk" })
+	end,
+})
