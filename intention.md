@@ -273,6 +273,14 @@ For example, typing val x: Int = 'a' in a scala file:
 * metals flags the unused x too, so each message shows its source.
 
 ## 5.3 Per-server settings
+
+Per-server settings live in after/lsp/<name>.lua.
+Neovim 0.12 merges these automatically, so there's no setup boilerplate.
+
+* lua_ls: knows the Neovim runtime, shows param-type hints, silences a few noisy checks.
+* cssls: ignores empty rules.
+* others: to be decided
+
 ## 5.4 Completion
 ## 5.5 Pairs
 ## 5.6 Formatting

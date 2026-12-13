@@ -73,3 +73,13 @@ vim.diagnostic.config({
 		},
 	},
 })
+
+-- lua_ls's param-type hints are inlay hints; Neovim has them off by default.
+vim.api.nvim_create_autocmd("LspAttach", {
+	callback = function(ev)
+		local client = vim.lsp.get_client_by_id(ev.data.client_id)
+		if client and client.name == "lua_ls" and client.server_capabilities.inlayHintProvider then
+			vim.lsp.inlay_hint.enable(true, { bufnr = ev.buf })
+		end
+	end,
+})
