@@ -126,3 +126,13 @@ sh sj sk sl |	Move between windows |	Short, home-row window control.
 
 * <leader>bd closes every hidden buffer, except unsaved ones.
 
+# 2. Look & feel
+## 2.1 Colorscheme
+
+* solarized-osaka, vivid style, transparent background.
+  * The terminal's blur shows through, and the palette matches the Ghostty theme.
+
+## 2.2 Icons
+
+* mini.icons, also mocking nvim-web-devicons.
+  * One icon source for every plugin.
