@@ -78,6 +78,7 @@ require("incline").setup({
 })
 
 require("snacks").setup({
+	picker = { enabled = true },
 	indent = { enabled = true },
 	scroll = { enabled = false },
 	notifier = { enabled = true },

@@ -187,3 +187,20 @@ Later steps turn on more of it, like the picker and the lazygit integration.
   * It needs a language server, so it works after step 5.1. So skip it for now
 * Smooth scroll is off.
   * Scrolling should feel instant.
+
+# 3. Navigating
+
+## 3.1 Picker
+
+The snacks.nvim picker.
+
+Keys | 	Action | 	Notes
+;D  | 	Finds files, including hidden ones 	Dotfiles like .github/ and .env.example are part of real projects.
+;d  | 	Finds files, excluding hidden ones, do not consier gitignore files, but	Dotfiles like .github/ and .env.example are part of real projects.
+;f  | 	Live-greps, including hidden files
+;;  | 	Reopens the last picker
+\\  | 	Lists open buffers 	Jumps to a window that already shows the buffer.
+;e  | 	Lists diagnostics
+;n  | 	Shows notification history
+;h  | 	Lists git hunks
+
