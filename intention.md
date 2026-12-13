@@ -341,4 +341,19 @@ conform.nvim formats on save with a 1000 ms timeout, falling back to the LSP. `<
 | <leader>l           | Formats now                               |
 | <leader>cl          | Shows LSP info                            |
 
+## 5.8 Multicursor
+
+Use https://github.com/jake-stewart/multicursor.nvim
+Setup with defaults (branch 1.0), with this configuration:
+
+* Add or skip a cursor on the line above/below: up/down, leader+up/down (normal and visual).
+* Add or skip a cursor on the next/previous match of the word or selection: leader n/s/N/S.
+* Ctrl+left click adds or removes a cursor, Ctrl+left drag adds them, Ctrl+left release finishes.
+* Ctrl+q enables or disables cursors.
+* While there are multiple cursors:
+  * left/right selects the previous/next cursor as the main one.
+  * leader x deletes the main cursor.
+  * Esc enables cursors, or clears them when they are already enabled.
+* Appearance: MultiCursorCursor is reverse; MultiCursorVisual links Visual, MultiCursorSign links SignColumn, MultiCursorMatchPreview links Search, and the disabled variants mirror them.
+
 # 8 SQL (MariaDB and Postgresql), Python and R live execution

@@ -93,3 +93,51 @@ end, { desc = "Rename file" })
 map("n", "<leader>cl", function()
 	Snacks.picker.lsp_config()
 end, { desc = "LSP info" })
+
+-- Multicursor
+local mc = require("multicursor-nvim")
+
+map({ "n", "x" }, "<up>", function()
+	mc.lineAddCursor(-1)
+end, { desc = "Add cursor above" })
+map({ "n", "x" }, "<down>", function()
+	mc.lineAddCursor(1)
+end, { desc = "Add cursor below" })
+map({ "n", "x" }, "<leader><up>", function()
+	mc.lineSkipCursor(-1)
+end, { desc = "Skip cursor above" })
+map({ "n", "x" }, "<leader><down>", function()
+	mc.lineSkipCursor(1)
+end, { desc = "Skip cursor below" })
+
+map({ "n", "x" }, "<leader>n", function()
+	mc.matchAddCursor(1)
+end, { desc = "Add cursor on next match" })
+map({ "n", "x" }, "<leader>s", function()
+	mc.matchSkipCursor(1)
+end, { desc = "Skip cursor on next match" })
+map({ "n", "x" }, "<leader>N", function()
+	mc.matchAddCursor(-1)
+end, { desc = "Add cursor on previous match" })
+map({ "n", "x" }, "<leader>S", function()
+	mc.matchSkipCursor(-1)
+end, { desc = "Skip cursor on previous match" })
+
+map("n", "<c-leftmouse>", mc.handleMouse)
+map("n", "<c-leftdrag>", mc.handleMouseDrag)
+map("n", "<c-leftrelease>", mc.handleMouseRelease)
+
+map({ "n", "x" }, "<c-q>", mc.toggleCursor, { desc = "Toggle cursors" })
+
+mc.addKeymapLayer(function(layerSet)
+	layerSet({ "n", "x" }, "<left>", mc.prevCursor)
+	layerSet({ "n", "x" }, "<right>", mc.nextCursor)
+	layerSet({ "n", "x" }, "<leader>x", mc.deleteCursor)
+	layerSet("n", "<esc>", function()
+		if not mc.cursorsEnabled() then
+			mc.enableCursors()
+		else
+			mc.clearCursors()
+		end
+	end)
+end)
