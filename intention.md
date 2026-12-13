@@ -1,0 +1,44 @@
+# 0 Prerequisites
+
+## Neovim
+
+Neovim 0.12 or newer.
+The config relies on built-ins that landed in 0.12: vim.pack, vim.lsp.enable, and the ui2 message UI.
+
+## CLI tools
+Tool 	Why
+git 	vim.pack clones plugins with it
+tree-sitter CLI + C compiler 	nvim-treesitter's main branch builds parsers locally
+curl and tar 	Parser and blink.cmp binary downloads
+Node.js + npm 	Mason installs most language servers through npm
+ripgrep and fd 	Back the text search and the file finder
+lazygit and git-delta 	The git UI and its diff renderer
+## Font
+
+A Nerd Font. I use PlemolJP Console NF.
+Icons appear in the tabline, statusline, completion menu, and file explorer, so a plain font shows boxes.
+
+## Git
+
+    The config folder is a git repository.
+    .gitignore lists nvim-pack-lock.json.
+
+# 1 Foundation
+
+## 1.1 Layout
+
+* ~/.config/nvim: the config root folder
+  * init.lua: enables vim.loader for faster startup, then requires these files directly, in order:
+    * vmchq.utils, assigned to the global Vmchq
+    * vmchq.config.options, .keymaps, .autocmds, .commands, .workarounds
+    * vmchq.plugins
+  * lua/vmchq/: my config lives here
+    * utils/: shared helpers
+      * init.lua: returns a table of helper modules, empty for now.
+        * Later steps add modules like utils/editor.lua, exposed as editor.
+      * config/: plain Neovim settings, one file per name above
+      * plugins/
+        * init.lua: installs every plugin in one vim.pack.add call, then requires each group file
+        * Each plugin group gets its own file next to it (e.g. ui.lua), which configures its plugins with require("<plugin>").setup({ ... }).
+        * keymaps.lua: every keymap that uses a plugin, required last so all plugins are set up first. Group files hold no keymaps.
+* Lua files are indented with tabs, formatted by stylua with its defaults.
