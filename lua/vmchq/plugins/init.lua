@@ -2,6 +2,7 @@ vim.pack.add({
 	"https://github.com/rachartier/tiny-cmdline.nvim",
 	"https://github.com/craftzdog/solarized-osaka.nvim",
 	"https://github.com/nvim-mini/mini.icons",
+	"https://github.com/nvim-lualine/lualine.nvim",
 })
 
 require("vmchq.plugins.colorscheme")

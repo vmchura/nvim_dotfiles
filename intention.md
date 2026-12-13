@@ -154,3 +154,20 @@ A custom tabline in utils/tabline.lua, with no plugin.
 * Names longer than 20 characters are cut to 17 plus ….
 * Unsaved tabs show [+] before the icon.
 * Terminals show [Terminal] and empty buffers [No Name], with no icon.
+
+## 2.4 Statusline
+
+lualine, one global bar, theme auto.
+
+Section | 	Content
+a | 	Mode
+b | 	Git branch
+c | 	Project root name (only when it differs from cwd), filetype icon, pretty path
+x | 	Macro recording register, diagnostics, git diff counts
+y | 	Progress
+z | 	line:column
+
+* The project root is found by searching upward for .git, lua, package.json, Makefile, Cargo.toml, go.mod, or pyproject.toml.
+* Refreshes on cursor move and macro start/stop.
+  * The recording indicator replaces the hidden command line.
+* The result would look like:

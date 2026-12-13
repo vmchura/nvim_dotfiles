@@ -1,3 +1,5 @@
+local lualine_utils = require("vmchq.utils.lualine")
+
 require("tiny-cmdline").setup({
 	position = { x = "50%", y = "20%" },
 })
@@ -5,3 +7,52 @@ require("tiny-cmdline").setup({
 require("vmchq.utils.tabline").setup()
 vim.o.showtabline = 1
 vim.o.tabline = "%!v:lua.Vmchq.tabline.render()"
+
+require("lualine").setup({
+	options = {
+		theme = "auto",
+		globalstatus = true,
+		refresh = {
+			events = {
+				"WinEnter",
+				"BufEnter",
+				"BufWritePost",
+				"SessionLoadPost",
+				"FileChangedShellPost",
+				"VimResized",
+				"Filetype",
+				"CursorMoved",
+				"CursorMovedI",
+				"ModeChanged",
+				"RecordingEnter",
+				"RecordingLeave",
+			},
+		},
+	},
+	sections = {
+		lualine_a = { "mode" },
+		lualine_b = { "branch" },
+		lualine_c = {
+			lualine_utils.root_dir(),
+			{ "filetype", icon_only = true, separator = "", padding = { left = 1, right = 0 } },
+			lualine_utils.pretty_path({
+				length = 0,
+				relative = "cwd",
+				modified_hl = "MatchParen",
+				directory_hl = "",
+				filename_hl = "Bold",
+			}),
+		},
+		lualine_x = {
+			lualine_utils.macro_recording(),
+			{ "diagnostics" },
+			{ "diff" },
+		},
+		lualine_y = {
+			{ "progress", separator = " ", padding = { left = 1, right = 1 } },
+		},
+		lualine_z = {
+			{ "location", padding = { left = 1, right = 1 } },
+		},
+	},
+})
