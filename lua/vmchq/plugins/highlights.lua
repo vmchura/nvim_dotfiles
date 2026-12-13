@@ -1,0 +1,16 @@
+require("todo-comments").setup()
+
+-- nvim-highlight-colors paints colors, so turn off Neovim's LSP document colors.
+vim.lsp.document_color.enable(false)
+
+require("nvim-highlight-colors").setup({
+	render = "background",
+	enable_hex = true,
+	enable_short_hex = true,
+	enable_rgb = true,
+	enable_hsl = true,
+	enable_hsl_without_function = true,
+	enable_ansi = true,
+	enable_var_usage = true,
+	enable_tailwind = false,
+})
