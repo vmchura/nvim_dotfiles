@@ -122,3 +122,7 @@ sh sj sk sl |	Move between windows |	Short, home-row window control.
 <C-m> | 	Jumps forward in the jump list |	<C-i> is the same key as Tab in the terminal, and Tab is taken by tab switching.
 <leader>o / <leader>O |	Open a line below or above without continuing a comment (o<Esc>^Da)
 
+## 1.9 Close hidden buffers
+
+* <leader>bd closes every hidden buffer, except unsaved ones.
+

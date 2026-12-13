@@ -27,3 +27,16 @@ map("n", "<C-m>", "<C-i>")
 
 map("n", "<leader>o", "o<Esc>^Da")
 map("n", "<leader>O", "O<Esc>^Da")
+
+map("n", "<leader>bd", function()
+	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+		if
+			vim.api.nvim_buf_is_loaded(buf)
+			and vim.bo[buf].buftype == ""
+			and not vim.bo[buf].modified
+			and #vim.fn.win_findbuf(buf) == 0
+		then
+			vim.api.nvim_buf_delete(buf, {})
+		end
+	end
+end)
