@@ -177,3 +177,13 @@ z | 	line:column
 * incline.nvim shows a filename tag with an icon in the top-right corner of each window, plus [+] when unsaved.
   * With a single global statusline, each split still needs to say which file it holds.
 * The tag hides when the cursor reaches its line.
+
+## 2.6 Snacks
+
+snacks.nvim provides the notifier, indent guides, statuscolumn, and word highlighting.
+Later steps turn on more of it, like the picker and the lazygit integration.
+
+* Words: the word under the cursor is highlighted everywhere. ]] / [[ jump between occurrences.
+  * It needs a language server, so it works after step 5.1. So skip it for now
+* Smooth scroll is off.
+  * Scrolling should feel instant.

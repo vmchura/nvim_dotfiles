@@ -76,3 +76,10 @@ require("incline").setup({
 		return { { icon, group = hl }, { " " }, { filename } }
 	end,
 })
+
+require("snacks").setup({
+	indent = { enabled = true },
+	scroll = { enabled = false },
+	notifier = { enabled = true },
+	statuscolumn = { enabled = true },
+})
