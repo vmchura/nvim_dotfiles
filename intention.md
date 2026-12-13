@@ -323,4 +323,22 @@ conform.nvim formats on save with a 1000 ms timeout, falling back to the LSP. `<
 - :ToggleFormatter turns format-on-save off or back on for the current buffer, with a notification.
   - The command lives in config/commands.lua.
 
-## 5.7 SQL (MariaDB and Postgresql), Python and R live execution
+## 5.7 LSP keymaps
+
+| Keys                | Action                                    | Notes                                    |
+| ------------------- | ----------------------------------------- | ---------------------------------------- |
+| gd                  | Goes to the definition                    | Through the picker, like gD, gy, and gr. |
+| gD                  | Goes to the declaration                   |                                          |
+| gy                  | Goes to the type definition               |                                          |
+| gr                  | Lists references                          |                                          |
+| ;c                  | Lists incoming calls                      |                                          |
+| K                   | Shows hover docs                          |                                          |
+| gK / <C-k> (insert) | Show signature help                       |                                          |
+| <C-j>               | Jumps to the next diagnostic with a float |                                          |
+| <leader>ca          | Shows code actions                        |
+| <leader>cr          | Renames the symbol                        |
+| <leader>cR          | Renames the file with import updates      |
+| <leader>l           | Formats now                               |
+| <leader>cl          | Shows LSP info                            |
+
+# 8 SQL (MariaDB and Postgresql), Python and R live execution
