@@ -7,6 +7,8 @@ require("mason-tool-installer").setup({
 		"basedpyright",
 		"ruff",
 		"sqls",
+		"air",
+		"sqlfluff",
 		"prettier",
 		"prettierd",
 		"stylua",

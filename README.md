@@ -66,8 +66,8 @@ Metals needs a JDK; `jdk-openjdk` (21+) from step 1 is enough.
 The R language server runs **inside the `rstudio` container**, not on the host.
 Neovim calls `scripts/r-docker/bin/R`, which wraps `docker exec`.
 
-**a. The image must contain the `languageserver` R package.** Add it to the
-`install2.r` list in the RStudio `Dockerfile`, then rebuild:
+**a. The image must contain the `languageserver` and `styler` R packages.**
+Add both to the `install2.r` list in the RStudio `Dockerfile`, then rebuild:
 
 ```sh
 docker compose build
@@ -77,7 +77,7 @@ docker compose up -d
 One-off alternative (lost when the image is rebuilt):
 
 ```sh
-docker exec -it rstudio R -e 'install.packages("languageserver", repos="https://cloud.r-project.org")'
+docker exec -it rstudio R -e 'install.packages(c("languageserver", "styler"), repos="https://cloud.r-project.org")'
 ```
 
 **b. The container must be named `rstudio`** (`container_name: rstudio` in
@@ -130,16 +130,77 @@ live at the project root. (`~/.config/sqls/config.yml` is sqls' built-in
 fallback, but it is bypassed by that flag; change the `sqls` command in
 `lua/vmchq/plugins/lsp.lua` if you prefer the global file.)
 
+### SQL formatting dialect (conform + sqlfluff)
+
+`.sql` files are formatted by sqlfluff, and the dialect is automatic in most
+cases:
+
+1. **Project config exists** — conform looks upward from the file for
+   `setup.cfg`, `tox.ini`, `pep8.ini`, `.sqlfluff` or `pyproject.toml`. If one
+   is found, sqlfluff runs from that directory and reads the dialect from it.
+2. **No project config** — conform passes `--dialect postgres`, so a plain
+   PostgreSQL project needs no setup at all.
+
+For MariaDB, add a `.sqlfluff` at the project root:
+
+```ini
+[sqlfluff]
+dialect = mariadb   # use "mysql" when you target MySQL compatibility
+```
+
+If the project uses `pyproject.toml`, put it there instead:
+
+```toml
+[tool.sqlfluff.core]
+dialect = "postgres"   # or "mariadb" / "mysql"
+```
+
+Careful: any of those config files is detected even when it has no sqlfluff
+section (a Python `pyproject.toml`, for example). In that case sqlfluff
+complains that no dialect is set, so add the `[tool.sqlfluff.core]` block shown
+above.
+
+Mixed flavours in one repository: give each directory its own `.sqlfluff` and
+conform picks the nearest one above the formatted file:
+
+```
+sql/mariadb/.sqlfluff    ->  dialect = mariadb
+sql/postgres/.sqlfluff   ->  dialect = postgres
+```
+
+A per-file comment such as `-- sqlfluff:dialect:mysql` is not reliable for the
+dialect ([sqlfluff#6657](https://github.com/sqlfluff/sqlfluff/issues/6657)); keep
+the dialect in config files.
+
+This dialect only affects formatting. The sqls `config.yml` above is about LSP
+connections and is independent of it.
+
 ---
 
-## 6. What Mason installs automatically
+## 6. Formatting tools installed manually
+
+| Tool | Install |
+| --- | --- |
+| `scalafmt` (Scala) | `cs install scalafmt` (coursier), or the AUR package |
+| `xmlformat` (XML) | `sudo pacman -S --needed python-xmlformatter` |
+| `latexindent` (TeX) | `sudo pacman -S --needed texlive-binextra` |
+| `fish_indent` (Fish) | ships with `fish` |
+| `rustfmt` (Rust) | ships with `rustup` |
+| `styler` (R chunks in .Rmd/.qmd) | R package inside the `rstudio` container (step 4a) |
+
+`air` (R), `sqlfluff` (SQL), `prettierd`, `stylua`, `shfmt` and `ruff` are
+installed by Mason automatically.
+
+---
+
+## 7. What Mason installs automatically
 
 On the first start Neovim runs `mason-tool-installer` with
 `run_on_start = true` and `auto_update = false`:
 
 | Servers | Formatters |
 | --- | --- |
-| `lua-language-server`, `css-lsp`, `basedpyright`, `ruff`, `sqls` | `ruff`, `prettier`, `prettierd`, `stylua`, `shfmt` |
+| `lua-language-server`, `css-lsp`, `basedpyright`, `ruff`, `sqls` | `ruff`, `air`, `sqlfluff`, `prettier`, `prettierd`, `stylua`, `shfmt` |
 
 Mason prepends its bin directory to `PATH`, so its copies take precedence over
 system-installed ones. Useful commands:
@@ -153,7 +214,7 @@ system-installed ones. Useful commands:
 
 ---
 
-## 7. WSL / Windows notes
+## 8. WSL / Windows notes
 
 - Run these steps inside the WSL Arch environment (the Neovim config lives
   there), including rustup, coursier and docker.
@@ -171,7 +232,7 @@ system-installed ones. Useful commands:
 
 ---
 
-## 8. Sanity checks
+## 9. Sanity checks
 
 ```sh
 nvim --headless +qa                                   # config starts without errors

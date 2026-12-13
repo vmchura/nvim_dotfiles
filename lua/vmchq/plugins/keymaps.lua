@@ -55,3 +55,7 @@ end, { desc = "Git diff hunks" })
 map("n", "sf", function()
 	require("oil").open_float(nil, { preview = {} })
 end, { desc = "Open file explorer in a float" })
+
+map({ "n", "x" }, "<leader>l", function()
+	require("conform").format({ async = true, lsp_format = "fallback" })
+end, { desc = "Format buffer" })
