@@ -423,4 +423,45 @@ Normal mode only:
 
 ## 8.3 R
 
-To be defined later.
+R.nvim runs R inside the `rstudio` container through `scripts/r-docker/bin/R`
+(and `Rscript`). The host `r-workspace` is mounted at the same absolute path in
+the container, so paths in buffers and in R are identical.
+
+Setup uses R.nvim's defaults, overriding:
+
+* `R_app`/`R_cmd` = `scripts/r-docker/bin/R`, `R_args = { "--quiet", "--no-save" }`.
+* `tmpdir` = `<workspace>/.rnvim/tmp`, `compldir` = `<workspace>/.rnvim`; the
+  workspace is `$RNVIM_WORKSPACE` or `~/019.RStudioDocker/r-workspace`.
+* `pipe_version = "magrittr"`.
+* `quarto_preview_args = ", browse = FALSE, port = 4200, host = '0.0.0.0'"`.
+* The R console opens in R.nvim's default bottom split; one console per Neovim
+  session, started with `<Space>rf` (see below).
+* nvimcom is built and installed inside the container on the first R start
+  (`<Space>rf`), into
+  `<workspace>/.R/library` (shared with the host, so it survives container
+  rebuilds).
+
+Normal mode only:
+
+| Keys             | Action                                                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <leader>i        | `r`: inserts a `# %%` divider below the cursor (same as Python). `quarto`/`rmd`: inserts an R chunk (```` ```{r} ````, a blank line, ```` ``` ````) below the cursor and moves the cursor to the blank line. |
+| <leader><CR><CR> | `r`: sends the `# %%` block under the cursor. `quarto`/`rmd`: sends the current R chunk. Both Enters must be pressed within `timeoutlen` (500 ms).                   |
+
+### Starting, restarting and stopping
+
+R.nvim's defaults are kept (the localleader is Space):
+
+* Start: `<Space>rf` (RStart). If R is already running it reopens the console
+  window instead of starting another one.
+* Restart: R.nvim has no dedicated restart command; `<Space>rq` then
+  `<Space>rf`.
+* Quit: `<Space>rq` quits R without saving the workspace; `<Space>rw` saves the
+  workspace and quits. Quitting Neovim also quits R (R.nvim's `auto_quit`
+  default in the built-in terminal).
+* Interrupt: `:RStop` sends SIGINT (same as Ctrl-C in the console); if R is
+  stuck, `:RKill`.
+* Clear the console: `<Space>rr`.
+
+Quarto preview/render/stop keep R.nvim's defaults: `<Space>qp`, `<Space>qr`,
+`<Space>qs` (the localleader is Space).

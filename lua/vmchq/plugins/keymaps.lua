@@ -170,9 +170,16 @@ map("n", ",gg", function()
 	require("vmchq.utils.lazygit").open()
 end, { desc = "Open lazygit" })
 
--- Python live execution (iron.nvim)
+-- Live execution: Python (iron.nvim) and R (R.nvim)
 map("n", "<leader>i", function()
-	if vim.bo.filetype ~= "python" then
+	local ft = vim.bo.filetype
+	if ft == "quarto" or ft == "rmd" then
+		local line = vim.api.nvim_win_get_cursor(0)[1]
+		vim.api.nvim_buf_set_lines(0, line, line, false, { "```{r}", "", "```" })
+		vim.api.nvim_win_set_cursor(0, { line + 2, 0 })
+		return
+	end
+	if ft ~= "python" and ft ~= "r" then
 		return
 	end
 	local line = vim.api.nvim_win_get_cursor(0)[1]
@@ -181,11 +188,39 @@ map("n", "<leader>i", function()
 		return
 	end
 	vim.api.nvim_buf_set_lines(0, line, line, false, { "# %%" })
-end, { desc = "Insert # %% divider below" })
+end, { desc = "Insert a # %% divider / R chunk below" })
 
-map("n", "<leader><CR><CR>", function()
-	if vim.bo.filetype ~= "python" then
+local function send_r_block()
+	-- Lua lists from nvim_buf_get_lines are 1-based, like the cursor line.
+	local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+	local cursor = vim.api.nvim_win_get_cursor(0)[1]
+	local function divider(line)
+		return line:match("^%s*# ?%%") ~= nil
+	end
+	local first = cursor
+	while first > 1 and not divider(lines[first]) do
+		first = first - 1
+	end
+	if divider(lines[first]) then
+		first = first + 1
+	end
+	local last = cursor
+	while last < #lines and not divider(lines[last + 1]) do
+		last = last + 1
+	end
+	if first > last then
 		return
 	end
-	require("iron.core").send_code_block(false)
-end, { desc = "Send code block to the REPL" })
+	require("r.send").source_lines(vim.api.nvim_buf_get_lines(0, first - 1, last, false))
+end
+
+map("n", "<leader><CR><CR>", function()
+	local ft = vim.bo.filetype
+	if ft == "python" then
+		require("iron.core").send_code_block(false)
+	elseif ft == "r" then
+		send_r_block()
+	elseif ft == "quarto" or ft == "rmd" then
+		require("r.rmd").send_current_chunk(false)
+	end
+end, { desc = "Send the # %% block / R chunk to the REPL" })

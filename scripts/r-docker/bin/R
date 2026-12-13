@@ -1,22 +1,67 @@
 #!/usr/bin/env bash
-# Run R inside the RStudio Server container that shares the host workspace.
 #
-# Neovim uses this as the command for the R language server
-# (vim.lsp.config "r_language_server"), and later steps can reuse it for
-# execution. The container must be running (`docker compose up -d` in the
-# RStudio project). Override the container name with RSTUDIO_CONTAINER.
-set -euo pipefail
+# Fake `R` for R.nvim (https://github.com/R-nvim/R.nvim).
+# Forwards every invocation to the real R running inside the "rstudio"
+# Docker container. See ../README.md for details.
+#
+# Environment overrides:
+#   R_DOCKER_CONTAINER  container name                (default: rstudio)
+#   R_DOCKER_USER       user[:group] inside container  (default: 1000:1000)
+#   R_DOCKER_HOME       HOME inside container          (default: /home/rstudio)
+#   R_DOCKER_LIBS       R library for nvimcom installs (default: /home/rstudio/workspace/.R/library)
+#   R_DOCKER_WORKDIR    fallback working directory     (default: /home/rstudio/workspace)
 
-CONTAINER="${RSTUDIO_CONTAINER:-rstudio}"
+set -u
 
-if ! command -v docker >/dev/null 2>&1; then
-	echo "r-docker: docker is not on PATH" >&2
-	exit 1
+CONTAINER="${R_DOCKER_CONTAINER:-rstudio}"
+DOCKER_USER="${R_DOCKER_USER:-1000:1000}"
+DOCKER_HOME="${R_DOCKER_HOME:-/home/rstudio}"
+DOCKER_LIBS="${R_DOCKER_LIBS:-/home/rstudio/workspace/.R/library}"
+DOCKER_WORKDIR="${R_DOCKER_WORKDIR:-/home/rstudio/workspace}"
+
+# Fail fast with a clear message if the container is not running.
+if [ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null)" != "true" ]; then
+	echo "r-docker/R: container '$CONTAINER' is not running." >&2
+	echo "Start it:  cd ~/019.RStudioDocker && docker compose up -d" >&2
+	exit 125
 fi
 
-if [ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null || true)" != "true" ]; then
-	echo "r-docker: container '$CONTAINER' is not running (docker compose up -d)" >&2
-	exit 1
+# TTY handling:
+#   * -i always: stdin must reach R (e.g. `Rscript -` reading piped code,
+#     formatters piping through stdin);
+#   * -t only when stdin/stdout are a terminal (R.nvim's built-in R console):
+#     R sees a tty and starts as an interactive REPL. Background jobs
+#     (e.g. `R --slave -f before_rns.R`) must NOT get -t: R must run
+#     non-interactively and stdout must stay clean (no \r) for R.nvim's
+#     output parser.
+ARGS=(-i)
+if [ -t 0 ] && [ -t 1 ]; then
+	ARGS+=(-t)
 fi
 
-exec docker exec -i "$CONTAINER" R "$@"
+# Address of the host as seen from the container. nvimcom (running inside the
+# container) connects to <this address>:<RNVIM_PORT> where rnvimserver
+# listens on the host. Plain R would use 127.0.0.1, which is the container
+# itself; R.nvim's remote-R support lets us override it through a faked
+# SSH_CONNECTION (nvimcom uses its first field as the server address).
+# Computed at runtime: compose network gateways change when the network is
+# recreated (172.21.0.1 today, not the default-bridge 172.17.0.1).
+GW=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.Gateway}}{{end}}' "$CONTAINER")
+
+# Working directory: nvim's cwd if it exists inside the container (only the
+# shared r-workspace subtree does), otherwise fall back to the workspace root
+# instead of failing with an OCI "chdir to cwd" error.
+exec docker exec "${ARGS[@]}" \
+	--user "$DOCKER_USER" \
+	-e HOME="$DOCKER_HOME" \
+	-e RNVIM_TMPDIR \
+	-e RNVIM_COMPLDIR \
+	-e RNVIM_ID \
+	-e RNVIM_SECRET \
+	-e RNVIM_PORT \
+	-e R_DEFAULT_PACKAGES \
+	-e R_LIBS="$DOCKER_LIBS" \
+	-e R_LIBS_USER="$DOCKER_LIBS" \
+	-e RNVIM_REMOTE_R=1 \
+	-e SSH_CONNECTION="$GW 0 $GW 22" \
+	"$CONTAINER" sh -c 'cd "$1" 2>/dev/null || cd "$2"; shift 2; exec R "$@"' rnvdocker "$PWD" "$DOCKER_WORKDIR" "$@"

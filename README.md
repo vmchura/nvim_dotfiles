@@ -62,10 +62,12 @@ Metals needs a JDK; `jdk-openjdk` (21+) from step 1 is enough.
 
 ---
 
-## 4. R language server (inside the RStudio container)
+## 4. R (inside the RStudio container)
 
-The R language server runs **inside the `rstudio` container**, not on the host.
-Neovim calls `scripts/r-docker/bin/R`, which wraps `docker exec`.
+R, its language server and R.nvim's console all run **inside the `rstudio`
+container**. Neovim calls `scripts/r-docker/bin/R` (and `Rscript` for
+background jobs), which wrap `docker exec` and keep the host and container
+paths identical.
 
 **a. The image must contain the `languageserver` and `styler` R packages.**
 Add both to the `install2.r` list in the RStudio `Dockerfile`, then rebuild:
@@ -81,25 +83,51 @@ One-off alternative (lost when the image is rebuilt):
 docker exec -it rstudio R -e 'install.packages(c("languageserver", "styler"), repos="https://cloud.r-project.org")'
 ```
 
+`nvimcom` (needed by the R console) is built and installed by R.nvim on the
+first R start (`<Space>rf`); the image needs `gcc`, `make` and `tar` for that
+(rocker/verse has them). It goes into the shared library below, not into the
+image.
+
 **b. The container must be named `rstudio`** (`container_name: rstudio` in
 `docker-compose.yml`). If you renamed it, start Neovim with
-`RSTUDIO_CONTAINER=<name>`.
+`R_DOCKER_CONTAINER=<name>` (see `scripts/r-docker/README.md` for the other
+overrides).
 
 **c. Paths must line up.** Compose passes `HOST_WORKSPACE: ${PWD}/r-workspace`
 and the Dockerfile creates that host path as a symlink to
 `/home/rstudio/workspace`. So the container sees the same absolute paths as the
-host. Keep R projects under the shared workspace; opening R files outside it
-still shows the buffer, but project-wide features will not resolve.
+host. Keep R projects under the shared workspace; files outside it still open,
+but R paths (chunks, temp files, `setwd()`) will not resolve inside the
+container.
 
-**d. Test the wrapper:**
+**d. Create the shared directories once** (they persist on the host bind
+mount):
+
+```sh
+mkdir -p ~/019.RStudioDocker/r-workspace/.R/library
+mkdir -p ~/019.RStudioDocker/r-workspace/.rnvim/tmp
+```
+
+`tmpdir`/`compldir` are configured under `.rnvim`; `nvimcom` goes into
+`.R/library`.
+
+**e. Test the wrapper:**
 
 ```sh
 docker compose up -d
 ./scripts/r-docker/bin/R --no-echo -e 'cat("R ok\n")'
 ```
 
-If the container is down, the R LSP command fails with a message from the
-wrapper; that is expected.
+If the container is down the wrapper prints a clear message and exits 125.
+
+**f. The R console** is started in a bottom split with `<Space>rf` (R.nvim's
+default; it reopens the window if R is already running). `<leader>i` creates a
+cell/chunk and `<leader><CR><CR>` sends it: `# %%` blocks in `.R` files, R chunks
+in `.qmd`/`.Rmd`. Quit R with `<Space>rq` (no save) or `<Space>rw` (save the
+workspace); restart is `<Space>rq` then `<Space>rf`. `:RStop` interrupts a
+running command and `:RKill` force-kills R. Quarto preview and render stay on
+R.nvim's defaults (`<Space>qp`, `<Space>qr`). See `intention.md` (8.3) and
+`scripts/r-docker/README.md` for the wrapper internals.
 
 ---
 
