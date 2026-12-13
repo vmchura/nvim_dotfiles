@@ -51,3 +51,7 @@ end, { desc = "Notifications" })
 map("n", ";h", function()
 	Snacks.picker.git_diff()
 end, { desc = "Git diff hunks" })
+
+map("n", "sf", function()
+	require("oil").open_float(nil, { preview = {} })
+end, { desc = "Open file explorer in a float" })

@@ -56,9 +56,19 @@ end
 local function get_buf_info(bufnr)
 	local bufname = vim.api.nvim_buf_get_name(bufnr)
 	local buftype = vim.bo[bufnr].buftype
+	local filetype = vim.bo[bufnr].filetype
 
 	if buftype == "terminal" then
 		return "[Terminal]", ""
+	end
+
+	if filetype == "oil" then
+		local dir = bufname:gsub("^oil://", "")
+		dir = vim.fn.fnamemodify(dir, ":~")
+		if #dir > MAX_NAME_LENGTH then
+			dir = "…" .. dir:sub(-TRUNCATE_TO)
+		end
+		return dir, ""
 	end
 
 	if bufname == "" then
