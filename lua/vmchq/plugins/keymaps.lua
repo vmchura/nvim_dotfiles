@@ -169,3 +169,23 @@ vim.api.nvim_create_autocmd("User", {
 map("n", ",gg", function()
 	require("vmchq.utils.lazygit").open()
 end, { desc = "Open lazygit" })
+
+-- Python live execution (iron.nvim)
+map("n", "<leader>i", function()
+	if vim.bo.filetype ~= "python" then
+		return
+	end
+	local line = vim.api.nvim_win_get_cursor(0)[1]
+	local next_line = vim.api.nvim_buf_get_lines(0, line, line + 1, false)[1]
+	if next_line and next_line:match("^# ?%%") then
+		return
+	end
+	vim.api.nvim_buf_set_lines(0, line, line, false, { "# %%" })
+end, { desc = "Insert # %% divider below" })
+
+map("n", "<leader><CR><CR>", function()
+	if vim.bo.filetype ~= "python" then
+		return
+	end
+	require("iron.core").send_code_block(false)
+end, { desc = "Send code block to the REPL" })

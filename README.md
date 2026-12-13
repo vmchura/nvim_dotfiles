@@ -10,7 +10,7 @@ cannot manage, plus one-time Arch prerequisites. Do the same steps inside WSL.
 
 ```sh
 sudo pacman -S --needed git curl tar unzip \
-    go nodejs npm python-pip \
+    go nodejs npm python-pip uv \
     rustup docker docker-compose jdk-openjdk
 ```
 
@@ -22,6 +22,7 @@ sudo pacman -S --needed git curl tar unzip \
 | `rustup` | `rust-analyzer` |
 | `docker` + `docker-compose` | R language server / later R execution |
 | `jdk-openjdk` | Metals |
+| `uv` | Python REPL (iron.nvim runs `uv run python`) |
 
 **Coursier** is not in the official repos. Install it once from
 <https://get-coursier.io/docs/cli-installation> and make sure
@@ -212,7 +213,20 @@ active border, synced colors), so do not put `gui.theme` in it yourself.
 
 ---
 
-## 8. What Mason installs automatically
+## 8. Python live execution (uv)
+
+`uv` (step 1) is all that is needed. Start Neovim from the project root so
+`uv run python` finds the project's virtualenv; iron.nvim keeps one Python REPL
+per project directory.
+
+* `<leader>i` inserts a `# %%` cell divider below the cursor.
+* `<leader><CR><CR>` sends the `# %%` block under the cursor to the REPL (press
+  both Enters within 500 ms).
+* `:IronRestart`, `:IronHide`, `:IronFocus`, `:IronSend` are also available.
+
+---
+
+## 9. What Mason installs automatically
 
 On the first start Neovim runs `mason-tool-installer` with
 `run_on_start = true` and `auto_update = false`:
@@ -233,7 +247,7 @@ system-installed ones. Useful commands:
 
 ---
 
-## 9. WSL / Windows notes
+## 10. WSL / Windows notes
 
 - Run these steps inside the WSL Arch environment (the Neovim config lives
   there), including rustup, coursier and docker.
@@ -251,7 +265,7 @@ system-installed ones. Useful commands:
 
 ---
 
-## 10. Sanity checks
+## 11. Sanity checks
 
 ```sh
 nvim --headless +qa                                   # config starts without errors

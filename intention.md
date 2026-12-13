@@ -386,3 +386,41 @@ Lazygit's own config lives in ~/.config/lazygit/config.yml, outside the Neovim c
 - Mouse events are off and auto-fetch is off.
 
 # 8 SQL (MariaDB and Postgresql), Python and R live execution
+
+## 8.1 SQL (MariaDB and PostgreSQL)
+
+To be defined later.
+
+## 8.2 Python (uv)
+
+iron.nvim sends code from `.py` files to a persistent Python REPL. Cells are
+`# %%` comments.
+
+Setup uses iron.nvim's defaults, overriding only the Python REPL definition:
+
+* The REPL opens in a 40-row split at the bottom (iron's default).
+* Scope is iron's default `path_based`: one REPL per project directory, shared
+  by every `.py` buffer.
+* The REPL is started with the simplest uv command: `uv run python`.
+  * It runs in Neovim's cwd, so open Neovim (or `:cd`) at the project root;
+    uv then uses the project virtualenv and syncs it on start.
+  * `PYTHON_BASIC_REPL=1` is set, needed for bracketed paste on Python 3.13+.
+  * Sending uses iron's `bracketed_paste_python` format.
+  * `block_dividers = { "# %%", "#%%" }`.
+* No extra keymaps beyond the two below; iron's commands (`:IronRepl`,
+  `:IronRestart`, `:IronHide`, `:IronFocus`, `:IronSend`) stay available.
+
+The REPL is not tied to a buffer: switching or closing `.py` buffers keeps it
+(and its variables) alive. It ends only with `:IronRestart`, killing the REPL,
+or quitting Neovim.
+
+Normal mode only:
+
+| Keys             | Action                                                                                                                                                                        |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <leader>i        | Inserts a `# %%` divider on a new line below the cursor; the cursor stays on its line. Does nothing if the next line already starts with `# %%` (or `#%%`). Only in Python buffers. |
+| <leader><CR><CR> | Sends the whole `# %%` block under the cursor to the REPL; the cursor does not move and the REPL starts if needed. Both Enters must be pressed within `timeoutlen` (500 ms). Only in Python buffers. |
+
+## 8.3 R
+
+To be defined later.
