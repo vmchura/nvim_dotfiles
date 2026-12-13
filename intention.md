@@ -282,6 +282,15 @@ Neovim 0.12 merges these automatically, so there's no setup boilerplate.
 * others: to be decided
 
 ## 5.4 Completion
+
+blink.cmp, version ^1, enter preset: Enter accepts.
+
+* Every language server from 5.1 also gets blink.cmp's completion capabilities.
+* Auto-brackets after functions. Docs pop up after 200 ms.
+* Menu items are colorized by Treesitter, with kind icons from the shared icon set.
+* Ghost text is on.
+* In the command line, the menu opens by itself for : commands only, with nothing preselected.
+
 ## 5.5 Pairs
 ## 5.6 Formatting
 ## 5.7 SQL (MariaDB and Postgresql), Python and R live execution
