@@ -171,3 +171,9 @@ z | 	line:column
 * Refreshes on cursor move and macro start/stop.
   * The recording indicator replaces the hidden command line.
 * The result would look like:
+
+## 2.5 Window labels
+
+* incline.nvim shows a filename tag with an icon in the top-right corner of each window, plus [+] when unsaved.
+  * With a single global statusline, each split still needs to say which file it holds.
+* The tag hides when the cursor reaches its line.
