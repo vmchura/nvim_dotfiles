@@ -369,4 +369,20 @@ The fork groups changes into whole hunks, the way git diff shows them.
 | <leader>gd | Toggles the overlay |
 | ]] / [[    | Jump between hunks  |
 
+## 6.4 Lazygit
+
+,gg opens lazygit in a float through snacks.nvim, with the theme synced and the active border in the WarningMsg color.
+
+Pressing e on a file closes lazygit and opens the file in the window it was launched from, through $NVIM and nvim --server --remote.
+
+- ,gg remembers the current window.
+- q quits lazygit, focuses that window with --remote-send, then opens the file, so the cursor ends up in the file.
+- Not a new tab and not a nested Neovim. Outside Neovim, it just runs nvim <file>.
+- The edit command is written in fish syntax.
+
+Lazygit's own config lives in ~/.config/lazygit/config.yml, outside the Neovim config. snacks.nvim loads it together with the synced theme. It holds:
+
+- Diffs render with delta --dark --paging=never --syntax-theme="Solarized (dark)".
+- Mouse events are off and auto-fetch is off.
+
 # 8 SQL (MariaDB and Postgresql), Python and R live execution

@@ -1,3 +1,4 @@
+local lazygit_utils = require("vmchq.utils.lazygit")
 local lualine_utils = require("vmchq.utils.lualine")
 
 require("tiny-cmdline").setup({
@@ -83,4 +84,17 @@ require("snacks").setup({
 	scroll = { enabled = false },
 	notifier = { enabled = true },
 	statuscolumn = { enabled = true },
+	lazygit = {
+		enabled = true,
+		configure = true, -- auto-sets the nvim-remote preset and syncs the theme
+		config = {
+			os = {
+				edit = lazygit_utils.edit_command(),
+				editAtLine = lazygit_utils.edit_command({ at_line = true }),
+			},
+		},
+		theme = {
+			activeBorderColor = { fg = "WarningMsg", bold = true },
+		},
+	},
 })

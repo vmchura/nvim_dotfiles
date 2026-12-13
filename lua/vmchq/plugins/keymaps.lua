@@ -165,3 +165,7 @@ vim.api.nvim_create_autocmd("User", {
 		end, { buffer = ev.buf, desc = "Previous hunk" })
 	end,
 })
+
+map("n", ",gg", function()
+	require("vmchq.utils.lazygit").open()
+end, { desc = "Open lazygit" })

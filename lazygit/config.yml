@@ -1,0 +1,10 @@
+# Lazygit configuration.
+# This file is copied verbatim to ~/.config/lazygit/config.yml (keep both identical).
+git:
+  paging:
+    colorArg: always
+    pager: delta --dark --paging=never --syntax-theme="Solarized (dark)"
+  autoFetch: false
+
+gui:
+  mouseEvents: false

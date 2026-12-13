@@ -193,7 +193,26 @@ installed by Mason automatically.
 
 ---
 
-## 7. What Mason installs automatically
+## 7. Lazygit
+
+```sh
+sudo pacman -S --needed lazygit git-delta
+mkdir -p ~/.config/lazygit
+cp lazygit/config.yml ~/.config/lazygit/config.yml
+```
+
+`lazygit/config.yml` in this repository is the canonical copy; keep
+`~/.config/lazygit/config.yml` identical to it. It makes lazygit render diffs
+through `delta --dark --paging=never --syntax-theme="Solarized (dark)"` and
+disables mouse events and auto-fetch.
+
+snacks.nvim reads that file together with a generated theme file (WarningMsg
+active border, synced colors), so do not put `gui.theme` in it yourself.
+`lazygit` and `delta` are the only tools here that Mason does not manage.
+
+---
+
+## 8. What Mason installs automatically
 
 On the first start Neovim runs `mason-tool-installer` with
 `run_on_start = true` and `auto_update = false`:
@@ -214,7 +233,7 @@ system-installed ones. Useful commands:
 
 ---
 
-## 8. WSL / Windows notes
+## 9. WSL / Windows notes
 
 - Run these steps inside the WSL Arch environment (the Neovim config lives
   there), including rustup, coursier and docker.
@@ -232,7 +251,7 @@ system-installed ones. Useful commands:
 
 ---
 
-## 9. Sanity checks
+## 10. Sanity checks
 
 ```sh
 nvim --headless +qa                                   # config starts without errors
