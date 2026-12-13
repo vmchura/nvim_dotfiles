@@ -47,3 +47,29 @@ vim.lsp.enable({
 	"rust_analyzer",
 	"metals",
 })
+
+-- Diagnostics look: underlined, not updated in insert mode, sorted by severity,
+-- inline "● message" (source only when several sources are present), and
+-- gutter icons from the shared icon set.
+vim.diagnostic.config({
+	underline = true,
+	update_in_insert = false,
+	severity_sort = true,
+	virtual_text = {
+		spacing = 4,
+		source = "if_many",
+		-- Neovim renders one prefix per diagnostic but shows only the last
+		-- message on a line, so keep a single bullet on that message.
+		prefix = function(_, i, total)
+			return i == total and "●" or ""
+		end,
+	},
+	signs = {
+		text = {
+			[vim.diagnostic.severity.ERROR] = MiniIcons.get("lsp", "error"),
+			[vim.diagnostic.severity.WARN] = MiniIcons.get("lsp", "warn"),
+			[vim.diagnostic.severity.INFO] = MiniIcons.get("lsp", "info"),
+			[vim.diagnostic.severity.HINT] = MiniIcons.get("lsp", "hint"),
+		},
+	},
+})

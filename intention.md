@@ -261,6 +261,17 @@ nvim-lspconfig supplies defaults.
 * Prerequisites this step relies on: docker (rstudio container running), rustup, coursier + JDK, Go, Node/npm.
 
 ## 5.2 Diagnostics look
+
+* Underlined, not updated while typing, sorted by severity.
+* Inline text: ● message, with the source only when there are several.
+* Gutter icons come from the shared icon set.
+
+For example, typing val x: Int = 'a' in a scala file:
+
+* The error is underlined, with ● Type 'Char' is not assignable… inline and an icon in the gutter.
+* The line also has a "never read" hint, but the gutter shows the error icon, since they are sorted by severity.
+* metals flags the unused x too, so each message shows its source.
+
 ## 5.3 Per-server settings
 ## 5.4 Completion
 ## 5.5 Pairs
