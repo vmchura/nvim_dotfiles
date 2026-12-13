@@ -101,3 +101,8 @@ Neovim 0.12's experimental ui2 handles messages. It's turned on at the end of co
 tiny-cmdline.nvim shows the : command line as a floating box, centered left to right, 20% from the top. It's set up in plugins/ui.lua.
 
 * With cmdheight 0, the command line needs somewhere to appear, and near the top is where the eyes already are.
+
+## 1.7 Autocmds
+
+* Yanked text flashes briefly.
+* Only the active window shows the cursorline.
