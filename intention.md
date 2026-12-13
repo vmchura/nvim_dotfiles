@@ -136,3 +136,21 @@ sh sj sk sl |	Move between windows |	Short, home-row window control.
 
 * mini.icons, also mocking nvim-web-devicons.
   * One icon source for every plugin.
+
+
+## 2.3 Tabline
+
+A custom tabline in utils/tabline.lua, with no plugin.
+
+* Shown only when there are 2 or more tabs.
+* Each tab shows the active window's file name with its icon, padded with 3 spaces, between slanted separators.
+  * Both edges slant outward going down, so each tab is a trapezoid, wider at the bottom:
+
+* Colors from the solarized-osaka palette:
+  * Active tab: bold base4 text on yellow
+  * Inactive tab: base0 on base02
+  * The icon takes the tab's text color.
+  * The separators take the tab's color on a transparent background, and so does the empty area after the last tab.
+* Names longer than 20 characters are cut to 17 plus ….
+* Unsaved tabs show [+] before the icon.
+* Terminals show [Terminal] and empty buffers [No Name], with no icon.
