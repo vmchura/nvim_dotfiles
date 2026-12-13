@@ -80,3 +80,9 @@ Icons appear in the tabline, statusline, completion menu, and file explorer, so 
 * Snappier timing: updatetime 300, timeoutlen 500, ttimeoutlen 0.
     * Faster CursorHold events, and key sequences resolve without lag.
 
+
+## 1.5 Splits and folds
+
+* New splits open below and to the right.
+* Folds come from Treesitter, with foldlevel 99.
+  * Everything starts unfolded, and folds can still be closed by syntax.
