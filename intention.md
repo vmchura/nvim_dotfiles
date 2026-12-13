@@ -42,3 +42,14 @@ Icons appear in the tabline, statusline, completion menu, and file explorer, so 
         * Each plugin group gets its own file next to it (e.g. ui.lua), which configures its plugins with require("<plugin>").setup({ ... }).
         * keymaps.lua: every keymap that uses a plugin, required last so all plugins are set up first. Group files hold no keymaps.
 * Lua files are indented with tabs, formatted by stylua with its defaults.
+
+## 1.2 Leader and basics
+
+* Leader and local leader are Space.
+* Clipboard is unnamedplus, so yank and paste go through the system clipboard.
+* Indent is 2 spaces:
+  * tabstop, shiftwidth, and softtabstop are all 2
+  * expandtab and smartindent are on
+* - counts as part of a word, so foo-bar is one word.
+  * Fits CSS classes and kebab-case names.
+
