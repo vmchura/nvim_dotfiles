@@ -30,6 +30,9 @@ require("conform").setup({
 	formatters = {
 		sqlfluff = {
 			options = { dialect = "postgres" },
+			-- sqlfluff exits 1 when some violations cannot be auto-fixed, while
+			-- still printing the fixed SQL; accept it so conform applies that.
+			exit_codes = { 0, 1 },
 		},
 		-- Same as conform's builtin "styler", but run through the docker
 		-- wrapper: the builtin resolves `R` on the host PATH.

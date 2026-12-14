@@ -225,6 +225,10 @@ I001) before `ruff_format`, using the Mason `ruff` and the project's own ruff
 config (`pyproject.toml` / `ruff.toml`). No `uv` dependency or manual
 `ruff check --fix` is needed.
 
+SQL formatting with sqlfluff accepts exit codes 0 and 1: sqlfluff exits 1 when
+some violations are unfixable, but still prints the fixed SQL, so conform
+applies the fixes that were possible.
+
 ---
 
 ## 7. Lazygit

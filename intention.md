@@ -317,7 +317,7 @@ conform.nvim formats on save with a 1000 ms timeout, falling back to the LSP. `<
 | r                                                | air, then styler                           |
 | quarto, rmd                                      | styler                                     |
 
-- sql: sqlfluff defaults to the `postgres` dialect; a MariaDB project sets `dialect = mariadb` (or `mysql`) in its `.sqlfluff`.
+- sql: sqlfluff defaults to the `postgres` dialect; a MariaDB project sets `dialect = mariadb` (or `mysql`) in its `.sqlfluff`. Exit codes 0 and 1 are accepted because sqlfluff exits 1 when some violations are unfixable (it still prints the fixed SQL); conform then applies the fixes that were possible.
 - r: air runs on the host; styler runs inside the rstudio container through scripts/r-docker/bin/R, because conform's builtin styler expects a host R. .Rmd/.qmd use styler because air cannot format their R chunks.
 - python: ruff_organize_imports runs first (ruff check --fix --select=I001), then ruff_format. It sorts imports on save and <leader>l, using the ruff already installed by Mason and the project's own ruff config (pyproject.toml/ruff.toml); no project dependency or extra command is needed.
 - Mason also installs air and sqlfluff. scalafmt, xmlformat and latexindent come from the system (see README).
