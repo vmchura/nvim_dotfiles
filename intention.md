@@ -308,7 +308,7 @@ conform.nvim formats on save with a 1000 ms timeout, falling back to the LSP. `<
 | lua                                              | stylua                                     |
 | sh                                               | shfmt                                      |
 | fish                                             | fish_indent                                |
-| python                                           | ruff_format                                |
+| python                                           | ruff_organize_imports, then ruff_format    |
 | rust                                             | rustfmt                                    |
 | scala                                            | scalafmt                                   |
 | sql                                              | sqlfluff                                   |
@@ -319,6 +319,7 @@ conform.nvim formats on save with a 1000 ms timeout, falling back to the LSP. `<
 
 - sql: sqlfluff defaults to the `postgres` dialect; a MariaDB project sets `dialect = mariadb` (or `mysql`) in its `.sqlfluff`.
 - r: air runs on the host; styler runs inside the rstudio container through scripts/r-docker/bin/R, because conform's builtin styler expects a host R. .Rmd/.qmd use styler because air cannot format their R chunks.
+- python: ruff_organize_imports runs first (ruff check --fix --select=I001), then ruff_format. It sorts imports on save and <leader>l, using the ruff already installed by Mason and the project's own ruff config (pyproject.toml/ruff.toml); no project dependency or extra command is needed.
 - Mason also installs air and sqlfluff. scalafmt, xmlformat and latexindent come from the system (see README).
 - :ToggleFormatter turns format-on-save off or back on for the current buffer, with a notification.
   - The command lives in config/commands.lua.

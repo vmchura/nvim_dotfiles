@@ -220,6 +220,11 @@ connections and is independent of it.
 `air` (R), `sqlfluff` (SQL), `prettierd`, `stylua`, `shfmt` and `ruff` are
 installed by Mason automatically.
 
+Python formatting runs `ruff_organize_imports` (fixes unsorted imports, rule
+I001) before `ruff_format`, using the Mason `ruff` and the project's own ruff
+config (`pyproject.toml` / `ruff.toml`). No `uv` dependency or manual
+`ruff check --fix` is needed.
+
 ---
 
 ## 7. Lazygit

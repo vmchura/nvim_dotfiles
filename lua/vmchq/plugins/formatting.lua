@@ -17,7 +17,7 @@ require("conform").setup({
 		lua = { "stylua" },
 		sh = { "shfmt" },
 		fish = { "fish_indent" },
-		python = { "ruff_format" },
+		python = { "ruff_organize_imports", "ruff_format" },
 		rust = { "rustfmt" },
 		scala = { "scalafmt" },
 		sql = { "sqlfluff" },
