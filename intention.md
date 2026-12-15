@@ -79,8 +79,10 @@ Icons appear in the tabline, statusline, completion menu, and file explorer, so 
 - swapfile and writebackup off.
 - Persistent undo (undofile on) lives in ~/.cache/nvim/undodir.
   - Undo survives closing the file. Swap files only get in the way.
-- Snappier timing: updatetime 300, timeoutlen 500, ttimeoutlen 0.
-  - Faster CursorHold events, and key sequences resolve without lag.
+- Snappier timing: updatetime 300, timeoutlen 500, ttimeoutlen 50.
+  - Faster CursorHold events. ttimeoutlen 50 (the Neovim default) leaves enough
+    time to reassemble split terminal responses (e.g. WSL/Windows Terminal);
+    0 can turn their bytes into key presses.
 
 ## 1.5 Splits and folds
 

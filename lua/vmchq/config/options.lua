@@ -46,7 +46,9 @@ vim.o.undodir = vim.fn.stdpath("cache") .. "/undodir"
 
 vim.o.updatetime = 300
 vim.o.timeoutlen = 500
-vim.o.ttimeoutlen = 0
+-- Keep this above 0: WSL/Windows Terminal can split terminal responses, and a
+-- 0 timeout turns their bytes into typed key presses.
+vim.o.ttimeoutlen = 50
 
 vim.o.splitbelow = true
 vim.o.splitright = true

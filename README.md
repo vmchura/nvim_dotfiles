@@ -1,8 +1,12 @@
 # Neovim config — manual setup (Arch Linux, local and WSL)
 
-Most language servers and formatters are installed by **Mason** automatically on
-the first Neovim start (and never auto-update). This file covers the parts Mason
-cannot manage, plus one-time Arch prerequisites. Do the same steps inside WSL.
+Requires **Neovim 0.12+** (the config uses `vim.pack`, `vim.lsp.enable`, and the
+ui2 message UI) and a **Nerd Font** in the terminal for the icons. Plugins are
+installed by `vim.pack` on the first start. Most language servers and formatters
+are installed by **Mason** automatically on the first Neovim start (and never
+auto-update); treesitter parsers are installed by **nvim-treesitter** (step 9).
+This file covers the parts Mason cannot manage, plus one-time Arch
+prerequisites. Do the same steps inside WSL.
 
 ---
 
@@ -11,7 +15,8 @@ cannot manage, plus one-time Arch prerequisites. Do the same steps inside WSL.
 ```sh
 sudo pacman -S --needed git curl tar unzip \
     go nodejs npm python-pip uv \
-    rustup docker docker-compose jdk-openjdk
+    rustup docker docker-compose jdk-openjdk \
+    base-devel tree-sitter-cli ripgrep fd fish
 ```
 
 | Package | Needed for |
@@ -23,6 +28,13 @@ sudo pacman -S --needed git curl tar unzip \
 | `docker` + `docker-compose` | R language server / later R execution |
 | `jdk-openjdk` | Metals |
 | `uv` | Python REPL (iron.nvim runs `uv run python`) |
+| `base-devel` | compiler needed by nvim-treesitter to build parsers |
+| `tree-sitter-cli` | nvim-treesitter build tool (>= 0.26.1) |
+| `ripgrep` + `fd` | Snacks grep and file finder |
+| `fish` | `fish_indent` formatter |
+
+If pacman reports a package as not found, or a download returns 404, the sync
+database is stale: run `sudo pacman -Syu` before installing.
 
 **Coursier** is not in the official repos. Install it once from
 <https://get-coursier.io/docs/cli-installation> and make sure
@@ -263,7 +275,44 @@ per project directory.
 
 ---
 
-## 9. What Mason installs automatically
+## 9. Treesitter parsers
+
+Parsers and their queries are installed by **nvim-treesitter**, not Mason, on
+the first Neovim start. The installation needs `tree-sitter-cli` (>= 0.26.1),
+a C compiler and `curl`/`tar` on `PATH`; step 1 installs the Arch packages. The
+config loads the treesitter setup before Mason adds its bin directory to
+`PATH`, so the system `tree-sitter-cli` package is the one that must be
+installed for that first start.
+
+A previous lazy.nvim setup leaves generated parser/query state in
+`~/.local/share/nvim/site`: the directories under `queries` are links into the
+old `~/.local/share/nvim/lazy/nvim-treesitter` checkout. nvim-treesitter skips
+a language when its parser already exists, even if its query links are stale.
+When moving from lazy.nvim to this vim.pack config, remove that generated state
+once so the current plugins can rebuild it:
+
+```sh
+rm -rf ~/.local/share/nvim/site/parser \
+       ~/.local/share/nvim/site/parser-info \
+       ~/.local/share/nvim/site/queries
+```
+
+Then start Neovim once. A fresh machine that never used lazy.nvim does not need
+this cleanup. The old `~/.local/share/nvim/lazy` directory can also be removed
+if no other config uses it.
+
+To repair one language without deleting all parsers:
+
+```vim
+:TSUninstall python
+:TSInstall python
+```
+
+Use `:checkhealth nvim-treesitter` to check the CLI and installed languages.
+
+---
+
+## 10. What Mason installs automatically
 
 On the first start Neovim runs `mason-tool-installer` with
 `run_on_start = true` and `auto_update = false`:
@@ -284,10 +333,20 @@ system-installed ones. Useful commands:
 
 ---
 
-## 10. WSL / Windows notes
+## 11. WSL / Windows notes
 
 - Run these steps inside the WSL Arch environment (the Neovim config lives
   there), including rustup, coursier and docker.
+- Make sure a UTF-8 locale is generated. WSL often exports
+  `LANG=en_US.UTF-8` even when that locale is absent; `locale` then reports
+  errors for `LC_CTYPE`, `LC_MESSAGES` and `LC_ALL`:
+
+  ```sh
+  sudo sed -i 's/^#en_US\.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
+  sudo locale-gen
+  ```
+
+  `C.UTF-8` also works.
 - Either run Docker inside WSL (`sudo systemctl enable --now docker`) or use
   Docker Desktop with WSL integration enabled. The container name stays
   `rstudio` in both cases.
@@ -302,7 +361,7 @@ system-installed ones. Useful commands:
 
 ---
 
-## 11. Sanity checks
+## 12. Sanity checks
 
 ```sh
 nvim --headless +qa                                   # config starts without errors
@@ -313,9 +372,14 @@ rust-analyzer --version && metals --version           # external servers
 Inside Neovim:
 
 - `:checkhealth lsp` — clients that started and their capabilities.
+- `:checkhealth nvim-treesitter` — tree-sitter CLI and parsers.
+- `:lua print(vim.inspect(vim.api.nvim_get_runtime_file("queries/python/highlights.scm", true)))`
+  — should resolve under `site/pack/core/opt/nvim-treesitter`, not `lazy/`.
 - `:Mason` — installed tools.
 - Open a `.lua`, `.py`, `.rs`, `.scala`, `.sql` (project with `config.yml`) or
-  `.R` file (under the shared workspace) and check that a client attaches.
+  `.R` file (under the shared workspace) and check that a client attaches and
+  that treesitter highlighting works. Python keywords should be colored; if
+  only identifiers are colored, the Python query links are stale (step 9).
 
 The `rstudio` container has to be running for R; the R language server does not
 fall back to a host `R` installation by design.
