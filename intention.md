@@ -112,19 +112,19 @@ tiny-cmdline.nvim shows the : command line as a floating box, centered left to r
 
 ## 1.8 Core keymaps
 
-Keys | Action | Notes
-x | Deletes without copying |
-<leader>d, <leader>c, <leader>p | Delete, change, and paste without touching the yank register | The yanked text stays safe while editing around it.
-dw | Deletes the word backwards without copying |
-
-- / - | Increment and decrement numbers |
-  <C-a> | Selects all |
-  te | Opens a new tab |
-  Tab / Shift-Tab | Cycle tabs|
-  ss / sv | Split| Short, home-row window control.|
-  sh sj sk sl | Move between windows | Short, home-row window control.
-  <C-m> | Jumps forward in the jump list | <C-i> is the same key as Tab in the terminal, and Tab is taken by tab switching.
-  <leader>o / <leader>O | Open a line below or above without continuing a comment (o<Esc>^Da)
+| Keys                            | Action                                                              | Notes                                                                            |
+| ------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| x                               | Deletes without copying                                             |
+| <leader>d, <leader>c, <leader>p | Delete, change, and paste without touching the yank register        | The yanked text stays safe while editing around it.                              |
+| dw                              | Deletes the word backwards without copying                          |
+| + / -                           | Increment and decrement numbers                                     |
+| <C-a>                           | Selects all                                                         |
+| te                              | Opens a new tab                                                     |
+| Tab / Shift-Tab                 | Cycle tabs                                                          |
+| ss / sv                         | Split                                                               | Short, home-row window control.                                                  |
+| sh sj sk sl                     | Move between windows                                                | Short, home-row window control.                                                  |
+| <C-m>                           | Jumps forward in the jump list                                      | <C-i> is the same key as Tab in the terminal, and Tab is taken by tab switching. |
+| <leader>o / <leader>O           | Open a line below or above without continuing a comment (o<Esc>^Da) |
 
 ## 1.9 Close hidden buffers
 
@@ -401,16 +401,16 @@ iron.nvim sends code from `.py` files to a persistent Python REPL. Cells are
 
 Setup uses iron.nvim's defaults, overriding only the Python REPL definition:
 
-* The REPL opens in a 40-row split at the bottom (iron's default).
-* Scope is iron's default `path_based`: one REPL per project directory, shared
+- The REPL opens in a 40-row split at the bottom (iron's default).
+- Scope is iron's default `path_based`: one REPL per project directory, shared
   by every `.py` buffer.
-* The REPL is started with the simplest uv command: `uv run python`.
-  * It runs in Neovim's cwd, so open Neovim (or `:cd`) at the project root;
+- The REPL is started with the simplest uv command: `uv run python`.
+  - It runs in Neovim's cwd, so open Neovim (or `:cd`) at the project root;
     uv then uses the project virtualenv and syncs it on start.
-  * `PYTHON_BASIC_REPL=1` is set, needed for bracketed paste on Python 3.13+.
-  * Sending uses iron's `bracketed_paste_python` format.
-  * `block_dividers = { "# %%", "#%%" }`.
-* No extra keymaps beyond the two below; iron's commands (`:IronRepl`,
+  - `PYTHON_BASIC_REPL=1` is set, needed for bracketed paste on Python 3.13+.
+  - Sending uses iron's `bracketed_paste_python` format.
+  - `block_dividers = { "# %%", "#%%" }`.
+- No extra keymaps beyond the two below; iron's commands (`:IronRepl`,
   `:IronRestart`, `:IronHide`, `:IronFocus`, `:IronSend`) stay available.
 
 The REPL is not tied to a buffer: switching or closing `.py` buffers keeps it
@@ -419,9 +419,9 @@ or quitting Neovim.
 
 Normal mode only:
 
-| Keys             | Action                                                                                                                                                                        |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <leader>i        | Inserts a `# %%` divider on a new line below the cursor; the cursor stays on its line. Does nothing if the next line already starts with `# %%` (or `#%%`). Only in Python buffers. |
+| Keys             | Action                                                                                                                                                                                               |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <leader>i        | Inserts a `# %%` divider on a new line below the cursor; the cursor stays on its line. Does nothing if the next line already starts with `# %%` (or `#%%`). Only in Python buffers.                  |
 | <leader><CR><CR> | Sends the whole `# %%` block under the cursor to the REPL; the cursor does not move and the REPL starts if needed. Both Enters must be pressed within `timeoutlen` (500 ms). Only in Python buffers. |
 
 ## 8.3 R
@@ -432,39 +432,39 @@ the container, so paths in buffers and in R are identical.
 
 Setup uses R.nvim's defaults, overriding:
 
-* `R_app`/`R_cmd` = `scripts/r-docker/bin/R`, `R_args = { "--quiet", "--no-save" }`.
-* `tmpdir` = `<workspace>/.rnvim/tmp`, `compldir` = `<workspace>/.rnvim`; the
+- `R_app`/`R_cmd` = `scripts/r-docker/bin/R`, `R_args = { "--quiet", "--no-save" }`.
+- `tmpdir` = `<workspace>/.rnvim/tmp`, `compldir` = `<workspace>/.rnvim`; the
   workspace is `$RNVIM_WORKSPACE` or `~/019.RStudioDocker/r-workspace`.
-* `pipe_version = "magrittr"`.
-* `quarto_preview_args = ", browse = FALSE, port = 4200, host = '0.0.0.0'"`.
-* The R console opens in R.nvim's default bottom split; one console per Neovim
+- `pipe_version = "magrittr"`.
+- `quarto_preview_args = ", browse = FALSE, port = 4200, host = '0.0.0.0'"`.
+- The R console opens in R.nvim's default bottom split; one console per Neovim
   session, started with `<Space>rf` (see below).
-* nvimcom is built and installed inside the container on the first R start
+- nvimcom is built and installed inside the container on the first R start
   (`<Space>rf`), into
   `<workspace>/.R/library` (shared with the host, so it survives container
   rebuilds).
 
 Normal mode only:
 
-| Keys             | Action                                                                                                                                                              |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <leader>i        | `r`: inserts a `# %%` divider below the cursor (same as Python). `quarto`/`rmd`: inserts an R chunk (```` ```{r} ````, a blank line, ```` ``` ````) below the cursor and moves the cursor to the blank line. |
-| <leader><CR><CR> | `r`: sends the `# %%` block under the cursor. `quarto`/`rmd`: sends the current R chunk. Both Enters must be pressed within `timeoutlen` (500 ms).                   |
+| Keys             | Action                                                                                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| <leader>i        | `r`: inserts a `# %%` divider below the cursor (same as Python). `quarto`/`rmd`: inserts an R chunk (` ```{r} `, a blank line, ` ``` `) below the cursor and moves the cursor to the blank line. |
+| <leader><CR><CR> | `r`: sends the `# %%` block under the cursor. `quarto`/`rmd`: sends the current R chunk. Both Enters must be pressed within `timeoutlen` (500 ms).                                               |
 
 ### Starting, restarting and stopping
 
 R.nvim's defaults are kept (the localleader is Space):
 
-* Start: `<Space>rf` (RStart). If R is already running it reopens the console
+- Start: `<Space>rf` (RStart). If R is already running it reopens the console
   window instead of starting another one.
-* Restart: R.nvim has no dedicated restart command; `<Space>rq` then
+- Restart: R.nvim has no dedicated restart command; `<Space>rq` then
   `<Space>rf`.
-* Quit: `<Space>rq` quits R without saving the workspace; `<Space>rw` saves the
+- Quit: `<Space>rq` quits R without saving the workspace; `<Space>rw` saves the
   workspace and quits. Quitting Neovim also quits R (R.nvim's `auto_quit`
   default in the built-in terminal).
-* Interrupt: `:RStop` sends SIGINT (same as Ctrl-C in the console); if R is
+- Interrupt: `:RStop` sends SIGINT (same as Ctrl-C in the console); if R is
   stuck, `:RKill`.
-* Clear the console: `<Space>rr`.
+- Clear the console: `<Space>rr`.
 
 Quarto preview/render/stop keep R.nvim's defaults: `<Space>qp`, `<Space>qr`,
 `<Space>qs` (the localleader is Space).
