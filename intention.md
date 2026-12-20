@@ -198,15 +198,16 @@ Later steps turn on more of it, like the picker and the lazygit integration.
 
 The snacks.nvim picker.
 
-Keys | Action | Notes
-;D | Finds files, including hidden ones Dotfiles like .github/ and .env.example are part of real projects.
-;d | Finds files, excluding hidden ones, do not consier gitignore files, but Dotfiles like .github/ and .env.example are part of real projects.
-;f | Live-greps, including hidden files
-;; | Reopens the last picker
-\\ | Lists open buffers Jumps to a window that already shows the buffer.
-;e | Lists diagnostics
-;n | Shows notification history
-;h | Lists git hunks
+| Keys | Action                                                                                                                                     | Notes |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
+| ;D   | Finds files, including hidden ones Dotfiles like .github/ and .env.example are part of real projects.                                      |       |
+| ;d   | Finds files, excluding hidden ones, do not consier gitignore files, but Dotfiles like .github/ and .env.example are part of real projects. |       |
+| ;f   | Live-greps, including hidden files                                                                                                         |       |
+| ;;   | Reopens the last picker                                                                                                                    |       |
+| \\   | Lists open buffers Jumps to a window that already shows the buffer.                                                                        |       |
+| ;e   | Lists diagnostics                                                                                                                          |       |
+| ;n   | Shows notification history                                                                                                                 |       |
+| ;h   | Lists git hunks                                                                                                                            |       |
 
 ## 3.2 File explorer
 
