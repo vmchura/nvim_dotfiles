@@ -1,13 +1,20 @@
 -- Minimal WezTerm config for this Neovim setup.
 --
--- Uses WezTerm's default key and mouse bindings so Neovim keeps its own
--- Ctrl+<letter>, Alt+..., PageUp/PageDown and F1 mappings.
+-- Uses WezTerm's default key/mouse bindings apart from the tab keys below.
 -- No images, GPU/front-end overrides, animations or custom status scripts.
 --
--- Point WezTerm at this file, or symlink this directory to
+-- Point WezTerm at this file, or copy/symlink this whole directory to
 -- ~/.config/wezterm.
 
 local wezterm = require("wezterm")
+
+-- Allow loading the local events/ and utils/ modules when this file is
+-- passed with `--config-file` instead of living in ~/.config/wezterm.
+package.path = wezterm.config_dir
+	.. "/?.lua;"
+	.. wezterm.config_dir
+	.. "/?/init.lua;"
+	.. package.path
 
 local config = wezterm.config_builder()
 
@@ -31,7 +38,8 @@ config.window_padding = {
 }
 
 config.enable_tab_bar = true
-config.hide_tab_bar_if_only_one_tab = true
+config.hide_tab_bar_if_only_one_tab = false
+config.tab_max_width = 23
 config.use_fancy_tab_bar = false
 
 config.scrollback_lines = 20000
@@ -46,5 +54,12 @@ config.keys = {
 	{ key = "PageDown", mods = "CTRL", action = wezterm.action.ActivateTabRelative(-1) },
 	{ key = "PageUp", mods = "CTRL", action = wezterm.action.ActivateTabRelative(1) },
 }
+
+-- Tab title style from https://github.com/KevinSilvester/wezterm-config
+require("events.tab-title").setup({
+	hide_active_tab_unseen = true,
+	unseen_icon = "numbered_box",
+	show_progress = true,
+})
 
 return config
