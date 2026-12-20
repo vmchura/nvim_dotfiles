@@ -1,7 +1,7 @@
 -- Minimal WezTerm config for this Neovim setup.
 --
 -- Uses WezTerm's default key/mouse bindings apart from the tab keys below.
--- No images, GPU/front-end overrides, animations or custom status scripts.
+-- No images, GPU/front-end overrides or animations.
 --
 -- Point WezTerm at this file, or copy/symlink this whole directory to
 -- ~/.config/wezterm.
@@ -45,6 +45,7 @@ config.use_fancy_tab_bar = false
 config.scrollback_lines = 20000
 config.audible_bell = "Disabled"
 config.automatically_reload_config = true
+config.status_update_interval = 1000
 
 config.keys = {
 	{ key = "t", mods = "CTRL", action = wezterm.action.SpawnTab("DefaultDomain") },
@@ -61,5 +62,8 @@ require("events.tab-title").setup({
 	unseen_icon = "numbered_box",
 	show_progress = true,
 })
+
+-- Active Taskwarrior task, published by fish/conf.d/taskwarrior-status.fish.
+require("events.task-status").setup()
 
 return config
