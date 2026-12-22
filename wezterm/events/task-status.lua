@@ -71,8 +71,13 @@ local function format_status(body, count, has_tasks)
 end
 
 local function status_items(pane)
-   local vars = pane:get_user_vars()
-   local raw = vars and vars.taskwarrior_active
+   -- Fish publishes one value per pane. Keep the latest value in a shared
+   -- WezTerm global so switching to an idle tab doesn't show a stale task.
+   local raw = wezterm.GLOBAL.taskwarrior_active
+   if raw == nil then
+      local vars = pane:get_user_vars()
+      raw = vars and vars.taskwarrior_active
+   end
    if not raw or raw == "" then
       return nil
    end
@@ -106,6 +111,12 @@ local function status_items(pane)
 end
 
 M.setup = function()
+   wezterm.on("user-var-changed", function(_window, _pane, name, value)
+      if name == "taskwarrior_active" then
+         wezterm.GLOBAL.taskwarrior_active = value
+      end
+   end)
+
    wezterm.on("update-status", function(window, pane)
       local items = status_items(pane)
       if items then

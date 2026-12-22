@@ -66,4 +66,7 @@ require("events.tab-title").setup({
 -- Active Taskwarrior task, published by fish/conf.d/taskwarrior-status.fish.
 require("events.task-status").setup()
 
+-- Start the window maximized, from the KevinSilvester/wezterm-config reference.
+require("events.gui-startup").setup()
+
 return config
