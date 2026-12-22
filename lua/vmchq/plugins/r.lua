@@ -18,4 +18,14 @@ require("r").setup({
 	-- mapping (4200) reaches it; no auto-browse (no browser in the container)
 	-- — open http://localhost:4200.
 	quarto_preview_args = ", browse = FALSE, port = 4200, host = '0.0.0.0'",
+
+	-- R.nvim's buffer-local <LocalLeader> maps use Space (the same key as
+	-- <leader>), so these would shadow global mappings such as <leader>l,
+	-- <leader>d, <leader>o and <leader>bd. Keep chunk sending.
+	disable_cmds = {
+		"RSendLine",
+		"RDSendLine",
+		"RInsertLineOutput",
+		"RDSendMBlock",
+	},
 })
