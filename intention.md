@@ -469,3 +469,21 @@ R.nvim's defaults are kept (the localleader is Space):
 
 Quarto preview/render/stop keep R.nvim's defaults: `<Space>qp`, `<Space>qr`,
 `<Space>qs` (the localleader is Space).
+
+# 9. Agentic coding
+
+## 9.1 Copy paths for agents
+
+| Keys       | Action                                                       | Notes                                     |
+| ---------- | ------------------------------------------------------------ | ----------------------------------------- |
+| <leader>yf | Copies the current file's path relative to cwd with #L<line> | e.g. lua/craftzdog/config/options.lua#L12 |
+| <leader>yp | Copies the absolute path the same way                        |
+
+- Both show the copied text in a notification.
+  - Pasting the path into an agent's prompt points it at the exact line.
+
+## 9.2 Helper keymaps
+
+| Keys                | Action                                                                                | Notes                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| <leader>cc (visual) | Copies the selection as a Markdown code block with filename="…" and line=… attributes | The same format Inkdrop uses for code-block attributes. Short language names (tsx, jsx, ts, js, rust, scala, python). |

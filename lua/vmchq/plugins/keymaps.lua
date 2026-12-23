@@ -94,6 +94,17 @@ map("n", "<leader>cl", function()
 	Snacks.picker.lsp_config()
 end, { desc = "LSP info" })
 
+-- Agentic code helpers
+map("n", "<leader>yf", function()
+	require("vmchq.utils.editor").yank_relative_path_with_line()
+end, { desc = "Yank relative path with line number" })
+
+map("n", "<leader>yp", function()
+	require("vmchq.utils.editor").yank_absolute_path_with_line()
+end, { desc = "Yank absolute path with line number" })
+
+map("x", "<leader>cc", ":<C-u>lua require('vmchq.utils.editor').copy_as_codeblock()<CR>", { desc = "Copy selection as code block" })
+
 -- Multicursor
 local mc = require("multicursor-nvim")
 
