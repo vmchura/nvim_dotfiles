@@ -239,9 +239,12 @@ nvim-treesitter, main branch.
 
 ## 4.2 Small highlights
 
-- todo-comments.nvim highlights TODO, FIXME, and the like, with defaults.
+- todo-comments.nvim highlights TODO, FIXME, and the like, with its defaults except:
+  - keywords are highlighted in comments and in Markdown text (not only comments);
+  - the trailing colon is optional (a keyword at the end of a line still needs it).
 - nvim-highlight-colors paints hex, rgb, hsl, ANSI, and CSS variable colors as backgrounds. Tailwind is off.
   - Neovim's LSP document colors are turned off, so colors aren't painted twice.
+- NOTE, CAUTION and ERROR are keywords too, with the schema's colors: NOTE blue (info), CAUTION yellow (warning), ERROR red (error).
 
 # 5. Code smarts
 
