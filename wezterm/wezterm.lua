@@ -1,7 +1,8 @@
 -- Minimal WezTerm config for this Neovim setup.
 --
 -- Uses WezTerm's default key/mouse bindings apart from the tab keys below.
--- No images, GPU/front-end overrides or animations.
+-- No GPU/front-end overrides or animations. Kitty graphics is enabled for
+-- Neovim's vim.ui.img (R plots, Neovim 0.13).
 --
 -- Point WezTerm at this file, or copy/symlink this whole directory to
 -- ~/.config/wezterm.
@@ -23,6 +24,7 @@ local is_windows = wezterm.target_triple:find("windows") ~= nil
 config.font = wezterm.font("JetBrainsMono Nerd Font", { weight = "Medium" })
 config.font_size = 9.75
 config.color_scheme = "Catppuccin Mocha"
+config.enable_kitty_graphics = true
 
 -- Native Arch: start Fish locally.
 -- Windows: connect to WSL/Arch and start Fish there.

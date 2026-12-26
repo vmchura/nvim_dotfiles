@@ -1,5 +1,6 @@
 local workspace = os.getenv("RNVIM_WORKSPACE") or vim.fn.expand("~/019.RStudioDocker/r-workspace")
 local rwrapper = vim.fn.stdpath("config") .. "/scripts/r-docker/bin/R"
+local rplot_helpers = vim.fn.stdpath("config") .. "/scripts/r-docker/rplot_helpers.R"
 local spark_pretty_r = [==[.nvim_spark_pretty <- function(x, title = "spark") { txt <- capture.output(print(x)); txt <- gsub("\\\\", "\x12", txt); txt <- gsub("'", "\x13", txt); .C(nvimcom:::nvimcom_msg_to_nvim, paste0("require('r.run').show_obj('tabnew', '", title, "', 'rout', '", paste(txt, collapse = "\x14"), "')")); invisible(NULL) }]==]
 local spark_schema_r = [==[.nvim_spark_schema_notify <- function(x) { nm <- paste(deparse(substitute(x)), collapse = " "); if (inherits(x, "tbl_pyspark")) { fields <- pysparklyr:::python_sdf(x)$schema$fields; df <- data.frame(name = vapply(fields, function(f) f$name, character(1)), type = vapply(fields, function(f) sub("\\(\\)$", "", as.character(f$dataType)), character(1)), stringsAsFactors = FALSE) } else { s <- sparklyr::sdf_schema(x); df <- data.frame(name = names(s), type = vapply(s, function(f) { if (is.character(f$type)) f$type else paste(capture.output(str(f$type)), collapse = " ") }, character(1)), stringsAsFactors = FALSE) }; w <- max(nchar(c("name", df$name))); txt <- paste(paste0(formatC(c("name", df$name), width = w, flag = "-"), "  ", c("type", df$type)), collapse = "\n"); b64 <- function(s) gsub("[\r\n]", "", jsonlite::base64_enc(charToRaw(enc2utf8(s)))); msg <- paste0("vim.schedule(function() vim.notify(vim.base64.decode('", b64(txt), "'), vim.log.levels.INFO, { title = vim.base64.decode('", b64(paste0("Spark schema: ", nm)), "'), timeout = 10000 }) end)"); .C(nvimcom:::nvimcom_msg_to_nvim, msg); invisible(NULL) }]==]
 
@@ -25,9 +26,15 @@ require("r").setup({
 				{ spark_pretty_r, spark_schema_r },
 				workspace .. "/.rnvim/tmp/spark_helpers.R"
 			)
+			vim.fn.writefile(
+				vim.fn.readfile(rplot_helpers),
+				workspace .. "/.rnvim/tmp/rplot_helpers.R"
+			)
 			require("r.run").send_to_nvimcom(
 				"E",
-				"source(file.path(Sys.getenv('RNVIM_TMPDIR'), 'spark_helpers.R'))"
+				-- nvimcom's "E" handler evaluates only the first expression when
+				-- the command contains semicolons, so source both in one loop.
+				"for (f in c('spark_helpers.R', 'rplot_helpers.R')) source(file.path(Sys.getenv('RNVIM_TMPDIR'), f))"
 			)
 		end,
 

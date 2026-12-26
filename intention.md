@@ -447,6 +447,19 @@ Setup uses R.nvim's defaults, overriding:
   (`<Space>rf`), into
   `<workspace>/.R/library` (shared with the host, so it survives container
   rebuilds).
+- Plots are shown inside Neovim. `scripts/r-docker/rplot_helpers.R` is copied
+  to `.rnvim/tmp` and sourced after R starts; it replaces R's default graphics
+  device with a private `pdf(NULL)` and, whenever the current plot changes
+  after a top-level expression, renders it with `ragg` to
+  `.rnvim/tmp/plot_<RNVIM_ID>.png` and sends the path to `vmchq.rplot` over
+  nvimcom. Neovim displays the PNG in a non-focused floating window with
+  `vim.ui.img` (Neovim 0.13, Kitty graphics protocol, e.g. WezTerm). The
+  repo's WezTerm config enables `enable_kitty_graphics`. The window is hidden
+  while another float overlaps it; `q`/`<Esc>` in the plot window closes it.
+  The R console stays in its bottom split; no external terminal or
+  `terminalgraphics` package is used. `ragg` is in rocker/verse. Only the
+  current/last plot is shown (sourcing a file with several plots displays the
+  last one).
 
 Normal mode only:
 

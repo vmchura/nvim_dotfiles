@@ -141,6 +141,28 @@ running command and `:RKill` force-kills R. Quarto preview and render stay on
 R.nvim's defaults (`<Space>qp`, `<Space>qr`). See `intention.md` (8.3) and
 `scripts/r-docker/README.md` for the wrapper internals.
 
+**g. Plots** are shown inside Neovim, in a floating window. On R start
+`after_R_start` copies `scripts/r-docker/rplot_helpers.R` into `.rnvim/tmp`.
+That helper replaces R's default graphics device with a private `pdf(NULL)`,
+and after every top-level expression that changed the current plot it renders
+the plot to `.rnvim/tmp/plot_<RNVIM_ID>.png` with `ragg` and sends the path to
+`require("vmchq.rplot")` over nvimcom. Neovim draws the PNG with the 0.13
+`vim.ui.img` API (Kitty graphics protocol): no external terminal pane and no
+`terminalgraphics` package are needed, and the R console stays in its bottom
+split. The plot window updates in place, does not steal focus, and is hidden
+while another floating window (picker, hover, notification) overlaps it.
+Focus it (`<C-w>w` or the mouse) and press `q` or `<Esc>` to close it; the next
+changed plot opens it again. `<Space>rg` and plain `plot()` both go through the
+helper. This works
+with the same config on native Arch and in WSL: the PNG lives in the shared
+workspace, and the host Neovim reads it. Base and ggplot2 plots are supported.
+`wezterm/wezterm.lua` sets `enable_kitty_graphics = true` for WezTerm builds
+that still need it.
+`ragg` is already present in rocker/verse. Rendering happens after each
+top-level expression, so sourcing a file with several plots displays the last
+one. If the image is not rocker/verse, install `ragg` in the container
+(`install.packages("ragg")`).
+
 ---
 
 ## 5. SQL (sqls)
