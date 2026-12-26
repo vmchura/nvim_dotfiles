@@ -1,40 +1,36 @@
--- Show R plots inside Neovim.
+-- Show R plots in dedicated Neovim tabs, one image per tab.
 --
 -- R side: scripts/r-docker/rplot_helpers.R renders the current plot to a PNG
--- and calls this module through nvimcom. The PNG lives in R.nvim's tmpdir,
--- which is shared by the host and the rstudio container. Neovim reads it and
--- draws it with the 0.13 `vim.ui.img` API (Kitty graphics protocol, so WezTerm
--- works, both on native Arch and from WSL).
+-- and calls this module through nvimcom. New plots open a new tab; updates to
+-- the latest plot replace its image. Only the image of the current tab is
+-- displayed, so the tabline stays usable with many images.
+--
+-- Neovim >= 0.13 draws the image with vim.ui.img (Kitty graphics protocol, so
+-- WezTerm works, on native Arch and from WSL).
 
 local M = {}
-
-local state = {
-	win = nil,
-	buf = nil,
-	img = nil, -- id returned by vim.ui.img.set
-	path = nil,
-	data = nil,
-	pixel_width = 0,
-	pixel_height = 0,
-	cols = 0,
-	rows = 0,
-}
 
 -- Terminal cells are about twice as tall as they are wide.
 local CELL_ASPECT = 2.0
 
+local state = {
+	entries = {}, -- tabpage -> entry
+	latest = nil, -- entry for the most recent new plot
+	show_queue = {},
+	show_scheduled = false,
+	supports_checked = false,
+	supports_images = false,
+	warned = false,
+	refresh_scheduled = false,
+	autocmds_installed = false,
+}
+
 local group = vim.api.nvim_create_augroup("VmchqRPlot", { clear = true })
-local autocmds_installed = false
-local supports_checked = false
-local supports_images = false
-local warned = false
-local pending_path = nil
-local show_scheduled = false
-local refresh_scheduled = false
-local need_relayout = false
 
 local function image_api()
-	local ok, img = pcall(function() return vim.ui.img end)
+	local ok, img = pcall(function()
+		return vim.ui.img
+	end)
 	if ok and type(img) == "table" and type(img.set) == "function" then
 		return img
 	end
@@ -42,28 +38,28 @@ local function image_api()
 end
 
 local function has_image_support()
-	if supports_checked then
-		return supports_images
+	if state.supports_checked then
+		return state.supports_images
 	end
-	supports_checked = true
+	state.supports_checked = true
 	local img = image_api()
 	if not img then
 		return false
 	end
 	if type(img._supported) == "function" then
 		local ok, supported = pcall(img._supported)
-		supports_images = ok and supported == true
+		state.supports_images = ok and supported == true
 	else
-		supports_images = true
+		state.supports_images = true
 	end
-	return supports_images
+	return state.supports_images
 end
 
 local function warn_unsupported()
-	if warned then
+	if state.warned then
 		return
 	end
-	warned = true
+	state.warned = true
 	vim.notify(
 		"R plots need Neovim 0.13 (vim.ui.img) and a terminal with Kitty graphics support, e.g. WezTerm.",
 		vim.log.levels.WARN
@@ -96,9 +92,40 @@ local function read_png(path)
 	return data, width, height
 end
 
-local function fit_size(pixel_width, pixel_height)
-	local max_cols = math.max(20, math.min(80, vim.o.columns - 8))
-	local max_rows = math.max(8, math.min(30, vim.o.lines - 8))
+local function hide_entry(entry)
+	if not entry.img then
+		return
+	end
+	local img = image_api()
+	if img then
+		pcall(img.del, entry.img)
+	end
+	entry.img = nil
+end
+
+local function hide_all_images()
+	for _, entry in pairs(state.entries) do
+		hide_entry(entry)
+	end
+end
+
+local function window_area(entry)
+	if not (entry.win and vim.api.nvim_win_is_valid(entry.win)) then
+		return 0, 0
+	end
+	local info = vim.fn.getwininfo(entry.win)[1]
+	if not info then
+		return 0, 0
+	end
+	local width = vim.api.nvim_win_get_width(entry.win) - (info.textoff or 0)
+	local height = info.height or 0
+	return math.max(1, width), math.max(1, height)
+end
+
+local function fit_size(pixel_width, pixel_height, max_cols, max_rows)
+	if max_cols < 1 or max_rows < 1 then
+		return 0, 0
+	end
 	local aspect = pixel_width / pixel_height
 	local cols = max_cols
 	local rows = math.floor(cols / aspect / CELL_ASPECT + 0.5)
@@ -106,76 +133,9 @@ local function fit_size(pixel_width, pixel_height)
 		rows = max_rows
 		cols = math.floor(rows * aspect * CELL_ASPECT + 0.5)
 	end
-	cols = math.max(12, math.min(cols, vim.o.columns - 6))
-	rows = math.max(4, math.min(rows, vim.o.lines - 6))
+	cols = math.max(1, math.min(cols, max_cols))
+	rows = math.max(1, math.min(rows, max_rows))
 	return cols, rows
-end
-
-local function centered(cols, rows)
-	local row = math.max(0, math.floor((vim.o.lines - rows) / 2) - 1)
-	local col = math.max(0, math.floor((vim.o.columns - cols) / 2))
-	return row, col
-end
-
-local function delete_image()
-	local img = image_api()
-	if img and state.img then
-		pcall(img.del, state.img)
-	end
-	state.img = nil
-end
-
-function M.close()
-	delete_image()
-	if state.win and vim.api.nvim_win_is_valid(state.win) then
-		pcall(vim.api.nvim_win_close, state.win, true)
-	end
-	state.win = nil
-	state.buf = nil
-end
-
-local function set_window_geometry(cols, rows)
-	local win = state.win
-	if not (win and vim.api.nvim_win_is_valid(win)) then
-		return
-	end
-	local row, col = centered(cols, rows)
-	local cfg = vim.api.nvim_win_get_config(win)
-	if cfg.width == cols and cfg.height == rows and cfg.row == row and cfg.col == col then
-		state.cols, state.rows = cols, rows
-		return
-	end
-	pcall(vim.api.nvim_win_set_config, win, {
-		relative = "editor",
-		width = cols,
-		height = rows,
-		row = row,
-		col = col,
-	})
-	state.cols, state.rows = cols, rows
-end
-
-local function open_window(cols, rows)
-	local buf = vim.api.nvim_create_buf(false, true)
-	vim.bo[buf].bufhidden = "wipe"
-	vim.bo[buf].filetype = "rplot"
-	local row, col = centered(cols, rows)
-	local win = vim.api.nvim_open_win(buf, false, {
-		relative = "editor",
-		width = cols,
-		height = rows,
-		row = row,
-		col = col,
-		style = "minimal",
-		border = "rounded",
-		title = " R plot ",
-		title_pos = "center",
-	})
-	vim.keymap.set("n", "q", M.close, { buffer = buf, desc = "Close R plot" })
-	vim.keymap.set("n", "<Esc>", M.close, { buffer = buf, desc = "Close R plot" })
-	state.win = win
-	state.buf = buf
-	state.cols, state.rows = cols, rows
 end
 
 -- Screen rectangle of a floating window, borders included.
@@ -192,127 +152,233 @@ local function float_rect(win)
 end
 
 -- Images are drawn above all text, including other floating windows. Hide the
--- plot image while another float (picker, hover, notification) overlaps it.
-local function another_float_overlaps(win, row, col)
-	local bottom = row + state.rows - 1
-	local right = col + state.cols - 1
+-- plot image while a visible float (picker, hover, notification, cmdline)
+-- overlaps it. Hidden UI2 floats are ignored.
+local function another_float_overlaps(row, col, cols, rows)
+	local bottom = row + rows - 1
+	local right = col + cols - 1
 	for _, other in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-		if other ~= win then
-			local cfg = vim.api.nvim_win_get_config(other)
-			if cfg.relative and cfg.relative ~= "" then
-				local r, c, w, h = float_rect(other)
-				if r <= bottom and r + h - 1 >= row and c <= right and c + w - 1 >= col then
-					return true
-				end
+		local cfg = vim.api.nvim_win_get_config(other)
+		if cfg.relative and cfg.relative ~= "" and not cfg.hide then
+			local r, c, w, h = float_rect(other)
+			if r <= bottom and r + h - 1 >= row and c <= right and c + w - 1 >= col then
+				return true
 			end
 		end
 	end
 	return false
 end
 
-local function place_image()
+local function place_entry(entry)
 	local img = image_api()
-	if not img or not state.data then
+	if not img or not entry.data then
 		return
 	end
-	if not (state.win and vim.api.nvim_win_is_valid(state.win)) then
+	if not (entry.tab and vim.api.nvim_tabpage_is_valid(entry.tab)) then
 		return
 	end
-	if vim.api.nvim_win_get_tabpage(state.win) ~= vim.api.nvim_get_current_tabpage() then
-		delete_image()
+	if vim.api.nvim_get_current_tabpage() ~= entry.tab then
+		hide_entry(entry)
 		return
 	end
-	local pos = vim.fn.screenpos(state.win, 1, 1)
+	if not (entry.win and vim.api.nvim_win_is_valid(entry.win)) then
+		return
+	end
+	local pos = vim.fn.screenpos(entry.win, 1, 1)
 	if pos.row == 0 or pos.col == 0 then
+		hide_entry(entry)
 		return
 	end
-	if another_float_overlaps(state.win, pos.row, pos.col) then
-		delete_image()
+	local area_cols, area_rows = window_area(entry)
+	local cols, rows = fit_size(entry.pixel_width, entry.pixel_height, area_cols, area_rows)
+	if cols == 0 or rows == 0 then
+		hide_entry(entry)
 		return
 	end
-	local opts = { row = pos.row, col = pos.col, width = state.cols, height = state.rows }
-	if state.img then
-		if pcall(img.set, state.img, opts) then
+	local row = pos.row + math.floor((area_rows - rows) / 2)
+	local col = pos.col + math.floor((area_cols - cols) / 2)
+	if another_float_overlaps(row, col, cols, rows) then
+		hide_entry(entry)
+		return
+	end
+	local opts = { row = row, col = col, width = cols, height = rows }
+	entry.cols, entry.rows = cols, rows
+	if entry.img then
+		if pcall(img.set, entry.img, opts) then
 			return
 		end
-		state.img = nil
+		entry.img = nil
 	end
-	local ok, id = pcall(img.set, state.data, opts)
+	local ok, id = pcall(img.set, entry.data, opts)
 	if ok then
-		state.img = id
+		entry.img = id
 	end
 end
 
 function M.refresh()
-	local win = state.win
-	if not (win and vim.api.nvim_win_is_valid(win)) then
-		delete_image()
-		state.win = nil
-		state.buf = nil
-		return
-	end
-	place_image()
-end
-
-local function relayout()
-	if not (state.win and vim.api.nvim_win_is_valid(state.win) and state.data) then
-		return
-	end
-	local cols, rows = fit_size(state.pixel_width, state.pixel_height)
-	set_window_geometry(cols, rows)
-end
-
-local function schedule(relayout_first)
-	if relayout_first then
-		need_relayout = true
-	end
-	if refresh_scheduled then
-		return
-	end
-	refresh_scheduled = true
-	vim.schedule(function()
-		refresh_scheduled = false
-		if need_relayout then
-			need_relayout = false
-			relayout()
+	local current_tab = vim.api.nvim_get_current_tabpage()
+	local remove = {}
+	for tab, entry in pairs(state.entries) do
+		if
+			not vim.api.nvim_tabpage_is_valid(tab)
+			or not (entry.win and vim.api.nvim_win_is_valid(entry.win))
+			or vim.api.nvim_win_get_tabpage(entry.win) ~= tab
+			or vim.api.nvim_win_get_buf(entry.win) ~= entry.buf
+		then
+			hide_entry(entry)
+			remove[#remove + 1] = tab
+		elseif tab ~= current_tab then
+			hide_entry(entry)
+		else
+			place_entry(entry)
 		end
+	end
+	for _, tab in ipairs(remove) do
+		local entry = state.entries[tab]
+		state.entries[tab] = nil
+		if state.latest == entry then
+			state.latest = nil
+		end
+	end
+end
+
+local function schedule_refresh()
+	if state.refresh_scheduled then
+		return
+	end
+	state.refresh_scheduled = true
+	vim.schedule(function()
+		state.refresh_scheduled = false
 		M.refresh()
 	end)
 end
 
-local function install_autocmds()
-	if autocmds_installed then
+function M.close()
+	local tab = vim.api.nvim_get_current_tabpage()
+	local entry = state.entries[tab]
+	if not entry then
 		return
 	end
-	autocmds_installed = true
-	vim.api.nvim_create_autocmd("VimResized", {
+	hide_entry(entry)
+	if entry.win and vim.api.nvim_win_is_valid(entry.win) then
+		pcall(vim.api.nvim_win_close, entry.win, true)
+	end
+	state.entries[tab] = nil
+	if state.latest == entry then
+		state.latest = nil
+	end
+	schedule_refresh()
+end
+
+local function install_autocmds()
+	if state.autocmds_installed then
+		return
+	end
+	state.autocmds_installed = true
+	vim.api.nvim_create_autocmd("TabLeave", {
 		group = group,
-		callback = function() schedule(true) end,
+		callback = function()
+			hide_all_images()
+		end,
 	})
 	vim.api.nvim_create_autocmd({
+		"VimResized",
 		"WinResized",
 		"WinNew",
 		"WinClosed",
 		"WinEnter",
 		"WinLeave",
 		"TabEnter",
-		"TabLeave",
+		"TabClosed",
 		"CmdlineEnter",
 		"CmdlineLeave",
 	}, {
 		group = group,
-		callback = function() schedule(false) end,
+		callback = function()
+			schedule_refresh()
+		end,
 	})
 end
 
-local function show_now(path)
+local function next_plot_number()
+	vim.g.vmchq_rplot_counter = (vim.g.vmchq_rplot_counter or 0) + 1
+	return vim.g.vmchq_rplot_counter
+end
+
+local function configure_window(win)
+	local wo = vim.wo[win]
+	wo.number = false
+	wo.relativenumber = false
+	wo.signcolumn = "no"
+	wo.foldcolumn = "0"
+	wo.statuscolumn = ""
+	wo.list = false
+	wo.wrap = false
+	wo.cursorline = false
+	wo.cursorcolumn = false
+	wo.spell = false
+	wo.winbar = ""
+	wo.foldenable = false
+	wo.colorcolumn = ""
+	wo.fillchars = "eob: "
+end
+
+local function create_tab_entry(path, data, pixel_width, pixel_height)
+	local prev_buf = vim.api.nvim_get_current_buf()
+	local buf = vim.api.nvim_create_buf(false, true)
+	vim.cmd("tabnew")
+	local win = vim.api.nvim_get_current_win()
+	local old_buf = vim.api.nvim_win_get_buf(win)
+	vim.api.nvim_win_set_buf(win, buf)
+	if
+		old_buf ~= prev_buf
+		and old_buf ~= buf
+		and vim.api.nvim_buf_is_valid(old_buf)
+		and vim.api.nvim_buf_get_name(old_buf) == ""
+		and vim.bo[old_buf].buftype == ""
+	then
+		pcall(vim.api.nvim_buf_delete, old_buf, { force = true })
+	end
+
+	local name = "R plot " .. next_plot_number()
+	if not pcall(vim.api.nvim_buf_set_name, buf, name) then
+		pcall(vim.api.nvim_buf_set_name, buf, name .. " " .. tostring(vim.fn.getpid()))
+	end
+	vim.bo[buf].buftype = "nofile"
+	vim.bo[buf].bufhidden = "wipe"
+	vim.bo[buf].swapfile = false
+	vim.bo[buf].filetype = "rplot"
+	vim.bo[buf].modifiable = false
+	vim.bo[buf].buflisted = false
+	configure_window(win)
+	vim.keymap.set("n", "q", M.close, { buffer = buf, desc = "Close R plot tab" })
+	vim.keymap.set("n", "<Esc>", M.close, { buffer = buf, desc = "Close R plot tab" })
+
+	local tab = vim.api.nvim_get_current_tabpage()
+	local entry = {
+		tab = tab,
+		win = win,
+		buf = buf,
+		data = data,
+		path = path,
+		pixel_width = pixel_width,
+		pixel_height = pixel_height,
+		cols = 0,
+		rows = 0,
+		img = nil,
+	}
+	state.entries[tab] = entry
+	state.latest = entry
+	return entry
+end
+
+local function show_now(path, is_new)
 	local data, width, height = read_png(path)
 	if not data then
 		vim.notify("R plot: " .. tostring(width), vim.log.levels.ERROR)
 		return
 	end
-	-- R.nvim removes this on VimLeave, so one PNG per Neovim session does not
-	-- accumulate in its tmpdir.
+	-- R.nvim removes these on VimLeave.
 	pcall(function()
 		require("r.edit").add_for_deletion(path)
 	end)
@@ -320,46 +386,50 @@ local function show_now(path)
 		warn_unsupported()
 		return
 	end
-
-	delete_image()
-	state.path = path
-	state.data = data
-	state.pixel_width = width
-	state.pixel_height = height
-
-	-- If the plot window lives in another tab, reopen it in this one.
-	if
-		state.win
-		and vim.api.nvim_win_is_valid(state.win)
-		and vim.api.nvim_win_get_tabpage(state.win) ~= vim.api.nvim_get_current_tabpage()
-	then
-		M.close()
-	end
-
 	install_autocmds()
-	local cols, rows = fit_size(width, height)
-	if state.win and vim.api.nvim_win_is_valid(state.win) then
-		set_window_geometry(cols, rows)
+
+	if is_new then
+		create_tab_entry(path, data, width, height)
 	else
-		open_window(cols, rows)
+		local entry = state.latest
+		if not entry then
+			return
+		end
+		if not (entry.tab and vim.api.nvim_tabpage_is_valid(entry.tab)) then
+			state.latest = nil
+			return
+		end
+		if not (entry.win and vim.api.nvim_win_is_valid(entry.win)) then
+			state.latest = nil
+			return
+		end
+		hide_entry(entry)
+		entry.path = path
+		entry.data = data
+		entry.pixel_width = width
+		entry.pixel_height = height
 	end
-	schedule(false)
+	schedule_refresh()
 end
 
-function M.show(path)
-	pending_path = path
-	if show_scheduled then
+local function drain_queue()
+	state.show_scheduled = false
+	while #state.show_queue > 0 do
+		local item = table.remove(state.show_queue, 1)
+		show_now(item.path, item.is_new)
+	end
+end
+
+function M.show(path, is_new)
+	if type(path) ~= "string" or path == "" then
 		return
 	end
-	show_scheduled = true
-	vim.schedule(function()
-		show_scheduled = false
-		local p = pending_path
-		pending_path = nil
-		if p then
-			show_now(p)
-		end
-	end)
+	state.show_queue[#state.show_queue + 1] = { path = path, is_new = is_new == true }
+	if state.show_scheduled then
+		return
+	end
+	state.show_scheduled = true
+	vim.schedule(drain_queue)
 end
 
 return M

@@ -3,30 +3,51 @@
 # R.nvim copies this file to its tmpdir and sources it when R starts.  The
 # default graphics device is replaced by a headless pdf device; a task callback
 # records the current plot, renders it to a PNG with ragg and tells Neovim
-# (over nvimcom) whenever the plot changes.  Neovim displays that PNG with
-# vim.ui.img (Neovim >= 0.13, Kitty graphics protocol, e.g. WezTerm).
+# (over nvimcom) whenever the plot changes, and whether a new plot page started.
+# Neovim displays new pages in new tabs with vim.ui.img (Neovim >= 0.13, Kitty
+# graphics protocol, e.g. WezTerm) and updates the latest plot in place.
 
 .nvim_plot_state <- new.env(parent = emptyenv())
 .nvim_plot_state$dev <- 0L
 .nvim_plot_state$snapshot <- NULL
+.nvim_plot_state$new_plot <- FALSE
 .nvim_plot_state$warned <- FALSE
+.nvim_plot_state$file <- NULL
+.nvim_plot_state$seq <- 0L
+
+.nvim_plot_new_hook <- function(...) {
+    if (grDevices::dev.cur() == .nvim_plot_state$dev) {
+        .nvim_plot_state$new_plot <- TRUE
+    }
+}
 
 .nvim_plot_device <- function(...) {
     grDevices::pdf(file = NULL)
     dev <- grDevices::dev.cur()
     .nvim_plot_state$dev <- dev
     .nvim_plot_state$snapshot <- NULL
+    .nvim_plot_state$new_plot <- FALSE
+    .nvim_plot_state$file <- NULL
     grDevices::dev.control(displaylist = "enable")
     invisible(dev)
 }
 
-.nvim_plot_file <- function() {
+.nvim_plot_new_file <- function() {
     tmpdir <- Sys.getenv("RNVIM_TMPDIR", "")
     if (!nzchar(tmpdir)) return(NULL)
     # Keep the path as R.nvim sees it. Inside the container the workspace path
     # is a symlink to /home/rstudio/workspace; resolving it would give the
     # host Neovim a path that does not exist on its side.
-    file.path(tmpdir, paste0("plot_", Sys.getenv("RNVIM_ID", "0"), ".png"))
+    .nvim_plot_state$seq <- .nvim_plot_state$seq + 1L
+    file.path(
+        tmpdir,
+        sprintf(
+            "plot_%s_%d_%03d.png",
+            Sys.getenv("RNVIM_ID", "0"),
+            Sys.getpid(),
+            .nvim_plot_state$seq
+        )
+    )
 }
 
 .nvim_plot_warn <- function(msg) {
@@ -36,10 +57,12 @@
     invisible(NULL)
 }
 
-.nvim_plot_send <- function(path) {
+.nvim_plot_send <- function(path, new_plot) {
     msg <- paste0(
         "require('vmchq.rplot').show(",
         encodeString(path, quote = "'"),
+        ", ",
+        if (isTRUE(new_plot)) "true" else "false",
         ")"
     )
     tryCatch(
@@ -49,8 +72,11 @@
     invisible(NULL)
 }
 
-.nvim_plot_render <- function(p) {
-    path <- .nvim_plot_file()
+.nvim_plot_render <- function(p, new_plot) {
+    if (isTRUE(new_plot) || is.null(.nvim_plot_state$file)) {
+        .nvim_plot_state$file <- .nvim_plot_new_file()
+    }
+    path <- .nvim_plot_state$file
     if (is.null(path)) return(invisible(FALSE))
     if (!requireNamespace("ragg", quietly = TRUE)) {
         .nvim_plot_warn("install the 'ragg' R package to render plots")
@@ -81,7 +107,7 @@
         .nvim_plot_warn("failed to save the plot image")
         return(invisible(FALSE))
     }
-    .nvim_plot_send(path)
+    .nvim_plot_send(path, new_plot)
     invisible(TRUE)
 }
 
@@ -92,6 +118,7 @@
         if (is.null(devices) || !(.nvim_plot_state$dev %in% devices)) {
             .nvim_plot_state$dev <- 0L
             .nvim_plot_state$snapshot <- NULL
+            .nvim_plot_state$file <- NULL
         }
     }
     if (.nvim_plot_state$dev == 0L || dev != .nvim_plot_state$dev) return(TRUE)
@@ -99,13 +126,18 @@
     if (is.null(p) || length(p) < 1L) return(TRUE)
     snapshot <- p[[1]]
     if (identical(snapshot, .nvim_plot_state$snapshot)) return(TRUE)
+    new_plot <- isTRUE(.nvim_plot_state$new_plot) ||
+        is.null(.nvim_plot_state$snapshot)
     .nvim_plot_state$snapshot <- snapshot
-    .nvim_plot_render(p)
+    .nvim_plot_state$new_plot <- FALSE
+    .nvim_plot_render(p, new_plot)
     TRUE
 }
 
 if (requireNamespace("ragg", quietly = TRUE)) {
     options(device = .nvim_plot_device)
+    setHook("plot.new", .nvim_plot_new_hook, action = "append")
+    setHook("grid.newpage", .nvim_plot_new_hook, action = "append")
     if ("nvim_plot" %in% getTaskCallbackNames()) removeTaskCallback("nvim_plot")
     addTaskCallback(.nvim_plot_task, name = "nvim_plot")
 } else {

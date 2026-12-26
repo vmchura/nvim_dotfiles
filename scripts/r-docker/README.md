@@ -134,10 +134,11 @@ The R console is started with `:R`; keymaps live in
 `rplot_helpers.R` is the R-side half of the in-Neovim plot viewer. It is not
 a wrapper: `after_R_start` copies it into the shared `.rnvim/tmp` and sources
 it after R starts. It replaces R's default graphics device with a private
-`pdf(NULL)`; a task callback then renders the current plot to
-`.rnvim/tmp/plot_<RNVIM_ID>.png` with `ragg` whenever it changes, and notifies
-`lua/vmchq/rplot.lua` through nvimcom. Neovim displays the PNG with the 0.13
-`vim.ui.img` API (Kitty graphics protocol, supported by WezTerm), so the plot
-appears in a floating window inside Neovim instead of the R console. The file
+`pdf(NULL)`; a task callback then renders the current plot with `ragg` to a
+PNG in `.rnvim/tmp` whenever it changes, and notifies `lua/vmchq/rplot.lua`
+through nvimcom. Each new plot page gets a fresh PNG
+(`plot_<RNVIM_ID>_<R pid>_<n>.png`); updates overwrite that plot's PNG. Neovim
+displays the PNG with the 0.13 `vim.ui.img` API (Kitty graphics protocol,
+supported by WezTerm), one image per tab, instead of the R console. The file
 must live under the shared workspace for the host Neovim to read it. `ragg`
 must be installed in the container; rocker/verse already has it.

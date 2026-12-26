@@ -141,21 +141,24 @@ running command and `:RKill` force-kills R. Quarto preview and render stay on
 R.nvim's defaults (`<Space>qp`, `<Space>qr`). See `intention.md` (8.3) and
 `scripts/r-docker/README.md` for the wrapper internals.
 
-**g. Plots** are shown inside Neovim, in a floating window. On R start
+**g. Plots** are shown inside Neovim, each in its own tab. On R start
 `after_R_start` copies `scripts/r-docker/rplot_helpers.R` into `.rnvim/tmp`.
 That helper replaces R's default graphics device with a private `pdf(NULL)`,
 and after every top-level expression that changed the current plot it renders
-the plot to `.rnvim/tmp/plot_<RNVIM_ID>.png` with `ragg` and sends the path to
-`require("vmchq.rplot")` over nvimcom. Neovim draws the PNG with the 0.13
-`vim.ui.img` API (Kitty graphics protocol): no external terminal pane and no
-`terminalgraphics` package are needed, and the R console stays in its bottom
-split. The plot window updates in place, does not steal focus, and is hidden
-while another floating window (picker, hover, notification) overlaps it.
-Focus it (`<C-w>w` or the mouse) and press `q` or `<Esc>` to close it; the next
-changed plot opens it again. `<Space>rg` and plain `plot()` both go through the
-helper. This works
-with the same config on native Arch and in WSL: the PNG lives in the shared
-workspace, and the host Neovim reads it. Base and ggplot2 plots are supported.
+the plot to a PNG in `.rnvim/tmp` with `ragg` and sends the path and whether a
+new plot page started to `require("vmchq.rplot")` over nvimcom. Neovim draws
+the PNG with the 0.13 `vim.ui.img` API (Kitty graphics protocol): no external
+terminal pane and no `terminalgraphics` package are needed, and the R console
+stays in its bottom split. A new plot opens and focuses a new tab named
+`R plot N`; updates to the same plot replace its image. The image is sized to
+the tab (centered when the aspect ratio leaves room), and only the image of
+the current tab is drawn. Keep as many plot tabs as you like; use the
+tabline/`gt` to move between them. With the plot tab focused, `q` or `<Esc>`
+closes that tab and returns to the previous one. The image is hidden while a
+visible floating window (picker, hover, notification) overlaps it.
+`<Space>rg` and plain `plot()` both go through the helper. This works with the
+same config on native Arch and in WSL: the PNG lives in the shared workspace,
+and the host Neovim reads it. Base and ggplot2 plots are supported.
 `wezterm/wezterm.lua` sets `enable_kitty_graphics = true` for WezTerm builds
 that still need it.
 `ragg` is already present in rocker/verse. Rendering happens after each
