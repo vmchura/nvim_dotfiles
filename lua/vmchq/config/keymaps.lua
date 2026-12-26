@@ -1,6 +1,7 @@
 local map = vim.keymap.set
 
-map({ "n", "x" }, "x", '"_x')
+map({ "n", "x" }, "x", '"+x')
+map({ "n", "x" }, "<leader>x", '"_x')
 
 map({ "n", "x" }, "<leader>d", '"_d')
 map({ "n", "x" }, "<leader>c", '"_c')
