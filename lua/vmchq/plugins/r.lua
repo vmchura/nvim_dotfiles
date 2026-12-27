@@ -110,3 +110,64 @@ require("r").setup({
 		"RSendSelection",
 	},
 })
+
+-- R.nvim 1.0.0's pipe helper temporarily maps <CR> and <C-j>, then deletes
+-- those buffer-local mappings. That also deletes blink.cmp's buffer-local
+-- <CR>, so Enter inserts a newline instead of accepting the completion for
+-- the rest of the insert session. Keep the mappings blink installs on
+-- InsertEnter and put them back after R.nvim's cleanup runs.
+-- Backport of the upstream fix in R-nvim/R.nvim#623.
+local pipe_keys = { "<CR>", "<C-j>" }
+local saved_pipe_maps = {}
+
+local function restore_pipe_maps(bufnr)
+	local maps = saved_pipe_maps[bufnr]
+	if not maps or not vim.api.nvim_buf_is_valid(bufnr) then
+		return
+	end
+	for key, map in pairs(maps) do
+		-- Leave R.nvim's temporary mapping alone while it is still there.
+		if vim.fn.maparg(key, "i", false, true).buffer ~= 1 then
+			vim.api.nvim_buf_call(bufnr, function()
+				vim.fn.mapset("i", false, map)
+			end)
+		end
+	end
+end
+
+vim.api.nvim_create_autocmd("InsertEnter", {
+	callback = function(ev)
+		-- Run after blink.cmp has applied its buffer-local keymaps.
+		vim.schedule(function()
+			if not vim.api.nvim_buf_is_valid(ev.buf) then
+				return
+			end
+			local maps = {}
+			for _, key in ipairs(pipe_keys) do
+				local map = vim.fn.maparg(key, "i", false, true)
+				if map.buffer == 1 then
+					maps[key] = map
+				end
+			end
+			saved_pipe_maps[ev.buf] = next(maps) and maps or nil
+		end)
+	end,
+})
+
+vim.api.nvim_create_autocmd({ "TextChangedI", "CursorMovedI", "InsertLeave" }, {
+	callback = function(ev)
+		if not saved_pipe_maps[ev.buf] then
+			return
+		end
+		-- Run after R.nvim's own one-shot cleanup for the same event.
+		vim.schedule(function()
+			restore_pipe_maps(ev.buf)
+		end)
+	end,
+})
+
+vim.api.nvim_create_autocmd("BufWipeout", {
+	callback = function(ev)
+		saved_pipe_maps[ev.buf] = nil
+	end,
+})

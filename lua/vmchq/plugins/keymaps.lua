@@ -103,7 +103,12 @@ map("n", "<leader>yp", function()
 	require("vmchq.utils.editor").yank_absolute_path_with_line()
 end, { desc = "Yank absolute path with line number" })
 
-map("x", "<leader>cc", ":<C-u>lua require('vmchq.utils.editor').copy_as_codeblock()<CR>", { desc = "Copy selection as code block" })
+map(
+	"x",
+	"<leader>cc",
+	":<C-u>lua require('vmchq.utils.editor').copy_as_codeblock()<CR>",
+	{ desc = "Copy selection as code block" }
+)
 
 -- Multicursor
 local mc = require("multicursor-nvim")
@@ -224,6 +229,84 @@ local function send_r_block()
 	end
 	require("r.send").source_lines(vim.api.nvim_buf_get_lines(0, first - 1, last, false))
 end
+
+-- `# %%` cells for R and Python, and R.nvim's code chunks for Rmd/Quarto.
+local function chunk_list()
+	local ft = vim.bo.filetype
+	if ft == "r" or ft == "python" then
+		local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+		local starts = {}
+		local first_divider
+		for i, line in ipairs(lines) do
+			if line:match("^%s*# ?%%") then
+				first_divider = first_divider or i
+				starts[#starts + 1] = i
+			end
+		end
+		-- The lines before the first divider are a chunk when they contain code.
+		local leading
+		for i = 1, (first_divider or #lines + 1) - 1 do
+			if lines[i]:match("%S") then
+				leading = i
+				break
+			end
+		end
+		if leading then
+			table.insert(starts, 1, leading)
+		end
+		local chunks = {}
+		for i, start_row in ipairs(starts) do
+			chunks[i] = { start_row = start_row, end_row = (starts[i + 1] or #lines + 1) - 1 }
+		end
+		return chunks
+	end
+	if ft == "quarto" or ft == "rmd" then
+		local chunk = require("r.chunk")
+		return chunk.filter_supported_langs(chunk.get_code_chunks(0) or {})
+	end
+	return {}
+end
+
+local function goto_chunk(direction)
+	local chunks = chunk_list()
+	local row = vim.api.nvim_win_get_cursor(0)[1]
+	local current
+	for i, chunk in ipairs(chunks) do
+		if row >= chunk.start_row and row <= chunk.end_row then
+			current = i
+			break
+		end
+	end
+	local target
+	if current then
+		target = chunks[current + direction]
+	elseif direction > 0 then
+		for _, chunk in ipairs(chunks) do
+			if chunk.start_row > row then
+				target = chunk
+				break
+			end
+		end
+	else
+		for i = #chunks, 1, -1 do
+			if chunks[i].end_row < row then
+				target = chunks[i]
+				break
+			end
+		end
+	end
+	if target then
+		vim.api.nvim_win_set_cursor(0, { target.start_row, 0 })
+	end
+end
+
+map("n", "<M-j>", function()
+	goto_chunk(1)
+end, { desc = "Go to next chunk" })
+
+map("n", "<M-k>", function()
+	goto_chunk(-1)
+end, { desc = "Go to previous chunk" })
 
 map("n", "<leader><CR><CR>", function()
 	local ft = vim.bo.filetype

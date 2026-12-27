@@ -295,6 +295,10 @@ Neovim 0.12 merges these automatically, so there's no setup boilerplate.
 blink.cmp, version ^1, enter preset: Enter accepts.
 
 - Every language server from 5.1 also gets blink.cmp's completion capabilities.
+- R, Rmd and qmd: R.nvim's pipe helper temporarily replaces and then deletes
+  `<CR>`/`<C-j>`, which would remove blink.cmp's mappings and make Enter
+  insert a newline. The config restores those mappings, so Enter still
+  accepts the first completion (backport of R-nvim/R.nvim#623).
 - Auto-brackets after functions. Docs pop up after 200 ms.
 - Menu items are colorized by Treesitter, with kind icons from the shared icon set.
 - Ghost text is on.
@@ -414,7 +418,7 @@ Setup uses iron.nvim's defaults, overriding only the Python REPL definition:
   - `PYTHON_BASIC_REPL=1` is set, needed for bracketed paste on Python 3.13+.
   - Sending uses iron's `bracketed_paste_python` format.
   - `block_dividers = { "# %%", "#%%" }`.
-- No extra keymaps beyond the two below; iron's commands (`:IronRepl`,
+- No extra keymaps beyond the ones below; iron's commands (`:IronRepl`,
   `:IronRestart`, `:IronHide`, `:IronFocus`, `:IronSend`) stay available.
 
 The REPL is not tied to a buffer: switching or closing `.py` buffers keeps it
@@ -423,10 +427,11 @@ or quitting Neovim.
 
 Normal mode only:
 
-| Keys             | Action                                                                                                                                                                                               |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <leader>i        | Inserts a `# %%` divider on a new line below the cursor; the cursor stays on its line. Does nothing if the next line already starts with `# %%` (or `#%%`). Only in Python buffers.                  |
-| <leader><CR><CR> | Sends the whole `# %%` block under the cursor to the REPL; the cursor does not move and the REPL starts if needed. Both Enters must be pressed within `timeoutlen` (500 ms). Only in Python buffers. |
+| Keys             | Action                                                                                                                                                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <leader>i        | Inserts a `# %%` divider on a new line below the cursor; the cursor stays on its line. Does nothing if the next line already starts with `# %%` (or `#%%`). Only in Python and R buffers.                  |
+| <leader><CR><CR> | Sends the whole `# %%` block under the cursor to the REPL; the cursor does not move and the REPL starts if needed. Both Enters must be pressed within `timeoutlen` (500 ms). Only in Python and R buffers. |
+| <M-j> / <M-k>    | Moves to the start of the next / previous `# %%` chunk; does nothing at the first/last chunk. Only in Python and R buffers.                                                                                |
 
 ## 8.3 R
 
@@ -466,10 +471,11 @@ Setup uses R.nvim's defaults, overriding:
 
 Normal mode only:
 
-| Keys             | Action                                                                                                                                                                                           |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| <leader>i        | `r`: inserts a `# %%` divider below the cursor (same as Python). `quarto`/`rmd`: inserts an R chunk (` ```{r} `, a blank line, ` ``` `) below the cursor and moves the cursor to the blank line. |
-| <leader><CR><CR> | `r`: sends the `# %%` block under the cursor. `quarto`/`rmd`: sends the current R chunk. Both Enters must be pressed within `timeoutlen` (500 ms).                                               |
+| Keys              | Action                                                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| <leader>i         | `r`: inserts a `# %%` divider below the cursor (same as Python). `quarto`/`rmd`: inserts an R chunk (` ```{r} `, a blank line, ` ``` `) below the cursor and moves the cursor to the blank line. |
+| <leader><CR><CR>  | `r`: sends the `# %%` block under the cursor. `quarto`/`rmd`: sends the current R chunk. Both Enters must be pressed within `timeoutlen` (500 ms).                                               |
+| <M-Down> / <M-Up> | Moves to the start of the next / previous chunk. `r`: `# %%` chunk. `quarto`/`rmd`: code chunk (its fence line). Does nothing at the first/last chunk.                                           |
 
 ### Starting, restarting and stopping
 
