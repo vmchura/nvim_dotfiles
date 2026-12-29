@@ -86,4 +86,67 @@ function M.copy_as_codeblock()
 	vim.notify("Copied " .. #lines .. " lines as codeblock", vim.log.levels.INFO)
 end
 
+--- Uppercase text and replace every non-alphanumeric character with "_",
+--- except ":" and "-".
+---@param text string
+---@return string
+local function uppercase_identifier(text)
+	return (text:upper():gsub("[^%w:%-]", "_"))
+end
+
+--- Uppercase the visual selection and replace non-alphanumeric characters
+--- with "_", except ":" and "-".
+function M.uppercase_selection()
+	local start_pos = vim.fn.getpos("'<")
+	local end_pos = vim.fn.getpos("'>")
+	local start_line, start_col = start_pos[2], start_pos[3] - 1
+	local end_line, end_col = end_pos[2], end_pos[3] - 1
+	if start_line == 0 or end_line == 0 then
+		return
+	end
+
+	local lines = vim.api.nvim_buf_get_lines(0, start_line - 1, end_line, false)
+	local mode = vim.fn.visualmode()
+	if mode == "V" then
+		for i, line in ipairs(lines) do
+			lines[i] = uppercase_identifier(line)
+		end
+	elseif mode == "\22" then
+		local from, to = math.min(start_col, end_col), math.max(start_col, end_col)
+		for i, line in ipairs(lines) do
+			local line_to = math.min(to, #line - 1)
+			if line_to >= from then
+				lines[i] = line:sub(1, from)
+					.. uppercase_identifier(line:sub(from + 1, line_to + 1))
+					.. line:sub(line_to + 2)
+			end
+		end
+	else
+		for i, line in ipairs(lines) do
+			local from = (i == 1) and start_col or 0
+			local to = (i == #lines) and end_col or (#line - 1)
+			lines[i] = line:sub(1, from) .. uppercase_identifier(line:sub(from + 1, to + 1)) .. line:sub(to + 2)
+		end
+	end
+	vim.api.nvim_buf_set_lines(0, start_line - 1, end_line, false, lines)
+end
+
+--- Copy the given lines to the clipboard, trimming each line and removing a
+--- leading "-".
+---@param start_line integer
+---@param end_line integer
+function M.copy_trimmed_lines(start_line, end_line)
+	local lines = vim.api.nvim_buf_get_lines(0, start_line - 1, end_line, false)
+	local result = {}
+	for _, line in ipairs(lines) do
+		line = vim.trim(line)
+		if line:sub(1, 1) == "-" then
+			line = vim.trim(line:sub(2))
+		end
+		result[#result + 1] = line
+	end
+	vim.fn.setreg("+", table.concat(result, "\n"))
+	vim.notify("Copied " .. #lines .. " trimmed lines", vim.log.levels.INFO)
+end
+
 return M

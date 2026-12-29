@@ -41,3 +41,25 @@ map("n", "<leader>bd", function()
 		end
 	end
 end)
+
+vim.api.nvim_create_autocmd("FileType", {
+	callback = function(ev)
+		local ft = vim.bo[ev.buf].filetype
+		if ft ~= "yaml" and ft ~= "markdown" then
+			return
+		end
+		map(
+			"x",
+			"<M-a>",
+			":<C-u>lua require('vmchq.utils.editor').uppercase_selection()<CR>",
+			{ buffer = ev.buf, desc = "Uppercase selection and replace non-alphanumeric with _" }
+		)
+		map("x", "ya", ":CopyTrimmed<CR>", { buffer = ev.buf, desc = "Copy selection trimmed, without a leading dash" })
+		map(
+			"x",
+			"<M-y>",
+			":CopyTrimmed<CR>",
+			{ buffer = ev.buf, desc = "Copy selection trimmed, without a leading dash" }
+		)
+	end,
+})
